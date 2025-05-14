@@ -58,7 +58,7 @@ const createStation = async ({ name, city, country_code }) => {
             return rows[0];
         } catch (error) {
             if (error.code === '23505') {
-                throw new ApiError(409, `Station with name "${name}" already exists`);
+                throw new ApiError(409, `Station with name "${name}" already exists.`);
             }
             throw new ApiError(500, 'Internal server error');
         }
@@ -88,7 +88,7 @@ const updateStation = async (stationId, { name, city, country_code }) => {
         return rows[0];
     } catch (error) {
         if (error.code === '23505') {
-            throw new ApiError(409, `Station with name "${newName}" already exists`);
+            throw new ApiError(409, `Station with name "${newName}" already exists.`);
         }
         throw new ApiError(500, 'Internal server error');
     }
