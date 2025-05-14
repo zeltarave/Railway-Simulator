@@ -1,5 +1,11 @@
 const { Pool } = require('pg');
 
+if (process.env.NODE_ENV === 'test') {
+    require('dotenv').config({ path: path.resolve(process.cwd(), '.env.test') });
+} else if (!process.env.DB_USER) {
+    require('dotenv').config();
+}
+
 const pool = new Pool({
     user: process.env.DB_USER,
     host: process.env.DB_HOST,
@@ -9,13 +15,17 @@ const pool = new Pool({
     ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
 });
 
-pool.on('connect', () => {
-  console.log('Successfully connected to the PostgreSQL database!');
-});
+if (process.env.NODE_ENV !== 'test') {
+    pool.on('connect', () => {
+      console.log('Successfully connected to the PostgreSQL database!');
+    });
+}
 
 pool.on('error', (err, client) => {
   console.error('Unexpected error on idle PostgreSQL client', err);
-  process.exit(-1);
+  if (process.env.NODE_ENV !== 'test') {
+      process.exit(-1);
+  }
 });
 
 module.exports = {
