@@ -13,7 +13,7 @@ const startServer = async () => {
 
         const server = app.listen(PORT, () => {
             console.log(`Server is running on port ${PORT} in ${process.env.NODE_ENV} mode`);
-            console.log(`Access health check at http://localhost:${PORT}/api/v1/health`);
+            console.log(`Access health check at http://localhost:${PORT}/api/v1/stations`);
         });
 
         const gracefulShutdown = (signal) => {

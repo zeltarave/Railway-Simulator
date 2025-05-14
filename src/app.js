@@ -1,6 +1,8 @@
 const express = require('express');
 const morgan = require('morgan');
 const cors = require('cors');
+const ApiError = require('./utils/ApiError');
+const errorHandler = require('./middleware/errorHandler.middleware');
 
 const app = express();
 
@@ -19,14 +21,13 @@ app.get('/api/v1/health', (req, res) => {
     });
 });
 
-app.use((err, req, res, next) => {
-    console.error("GLOBAL ERROR HANDLER:", err.message);
-    console.error(err.stack);
-    res.status(err.status || 500).json({
-        status: 'error',
-        message: err.message || 'An unexpected error occurred.',
-        ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
-    });
+const stationRoutes = require('./routes/station.routes');
+app.use('/api/v1/stations', stationRoutes);
+
+app.use((req, res, next) => {
+    next(new ApiError(404, `The requested URL ${req.originalUrl} was not found on this server.`));
 });
+
+app.use(errorHandler);
 
 module.exports = app;
