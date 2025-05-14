@@ -23,7 +23,7 @@ const listStations = async (req, res, next) => {
 const getStationDetails = async (req, res, next) => {
     try {
         const { stationId } = req.params;
-        const station = await stationService.getStationById(parse(stationId, 10));
+        const station = await stationService.getStationById(parseInt(stationId, 10));
         if (!station) {
             throw new ApiError(404, 'Station not found');
         }
