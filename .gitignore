@@ -145,6 +145,7 @@ dist
 
 # Environment
 .env
+.env.test
 
 # Draw.io EER Model
 railway_simulator_eer.drawio
