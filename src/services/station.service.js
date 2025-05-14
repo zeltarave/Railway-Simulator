@@ -1,0 +1,117 @@
+const db = require('../config/db.config');
+const ApiError = require('../utils/ApiError');
+
+const getAllStations = async ({ limit = 10, offset = 0, sortBy = 'name', order = 'ASC' }) => {
+    const validSortBy = ['station_id', 'name', 'city', 'country_code'];
+    const validOrder = ['ASC', 'DESC'];
+
+    if (!validSortBy.includes(sortBy.toLowerCase())) {
+        sortBy = 'name';
+    }
+    if (!validOrder.includes(order.toUpperCase())) {
+        order = 'ASC';
+    }
+
+    const query = `
+        SELECT station_id, name, city, country_code, created_at, updated_at
+        FROM Station
+        ORDER BY ${sortBy} ${order}
+        LIMIT $1 OFFSET $2
+    `;
+    const countQuery = `
+        SELECT COUNT(*) AS count
+        FROM Station
+    `;
+
+    const { rows } = await db.query(query, [limit, offset]);
+    const { rows: countRows } = await db.query(countQuery);
+    const totalStations = parseInt(countRows[0].count, 10);
+
+    return {
+        stations: rows,
+        total: totalStations,
+        limit,
+        offset
+    };
+};
+
+const getStationById = async (stationId) => {
+    const { rows } = await db.query(
+        'SELECT * FROM Station WHERE station_id = $1',
+        [stationId]
+    );
+    if (rows.length === 0) {
+        throw new ApiError(404, 'Station not found');
+    }
+    return rows[0];
+};
+
+const createStation = async ({ name, city, country_code }) => {
+        const query = `
+            INSERT INTO Station (name, city, country_code)
+            VALUES ($1, $2, $3)
+            RETURNING *
+        `;
+        const values = [name, city, country_code];
+        try {
+            const { rows } = await db.query(query, values);
+            return rows[0];
+        } catch (error) {
+            if (error.code === '23505') {
+                throw new ApiError(409, `Station with name "${name}" already exists`);
+            }
+            throw new ApiError(500, 'Internal server error');
+        }
+};
+
+const updateStation = async (stationId, { name, city, country_code }) => {
+    const existingStation = await getStationById(stationId);
+    if (!existingStation) {
+        throw new ApiError(404, 'Station not found for update.');
+    }
+
+    const newName = name !== undefined ? name : existingStation.name;
+    const newCity = city !== undefined ? city : existingStation.city;
+    const newCountryCode = country_code !== undefined ? country_code : existingStation.country_code;
+    const query = `
+        UPDATE Station
+        SET name = $1, city = $2, country_code = $3
+        WHERE station_id = $4
+        RETURNING *
+    `;
+    const values = [newName, newCity, newCountryCode, stationId];
+    try {
+        const { rows } = await db.query(query, values);
+        if (rows.length === 0) {
+            throw new ApiError(404, 'Station not found for update.');
+        }
+        return rows[0];
+    } catch (error) {
+        if (error.code === '23505') {
+            throw new ApiError(409, `Station with name "${newName}" already exists`);
+        }
+        throw new ApiError(500, 'Internal server error');
+    }
+};
+
+const deleteStation = async (stationId) => {
+    const existingStation = await getStationById(stationId);
+    if (!existingStation) {
+        throw new ApiError(404, 'Station not found for deletion.');
+    }
+    const query = `
+        DELETE FROM Station
+        WHERE station_id = $1
+        RETURNING *
+    `;
+    const { rowCount } = await db.query(query, [stationId]);
+    return rowCount > 0;
+};
+
+module.exports = {
+    getAllStations,
+    getStationById,
+    createStation,
+    updateStation,
+    deleteStation
+};
