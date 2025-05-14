@@ -183,7 +183,7 @@ describe('Station Controller - Unit Tests', () => {
     });
 
     it('dovrebbe chiamare next con errore se il servizio updateStation lancia un ApiError (es. 404)', async () => {
-      const stationId = '999'; // ID non esistente
+      const stationId = '999';
       const stationDataToUpdate = { name: 'Nome Inutile' };
       mockRequest.params.stationId = stationId;
       mockRequest.body = stationDataToUpdate;
@@ -202,20 +202,18 @@ describe('Station Controller - Unit Tests', () => {
     it('dovrebbe eliminare la stazione e restituire 204 No Content', async () => {
       const stationId = '1';
       mockRequest.params.stationId = stationId;
-      // deleteStation nel tuo servizio potrebbe restituire true/false o lanciare errore se non trovata
-      // Assumiamo che se ha successo non restituisca nulla o true, e il controller non lo usa
-      stationService.deleteStation.mockResolvedValue(true); // o mockResolvedValue(undefined)
+      stationService.deleteStation.mockResolvedValue(true);
 
       await stationController.removeStation(mockRequest, mockResponse, mockNext);
 
       expect(stationService.deleteStation).toHaveBeenCalledWith(parseInt(stationId, 10));
       expect(mockResponse.status).toHaveBeenCalledWith(204);
-      expect(mockResponse.send).toHaveBeenCalled(); // .send() senza argomenti
+      expect(mockResponse.send).toHaveBeenCalled();
       expect(mockNext).not.toHaveBeenCalled();
     });
 
     it('dovrebbe chiamare next con errore se il servizio deleteStation lancia un ApiError (es. 404)', async () => {
-      const stationId = '999'; // ID non esistente
+      const stationId = '999';
       mockRequest.params.stationId = stationId;
       const serviceError = new ApiError(404, 'Station not found for deletion.');
       stationService.deleteStation.mockRejectedValue(serviceError);
