@@ -74,3 +74,11 @@ const removeStation = async (req, res, next) => {
         next(error);
     }
 };
+
+module.exports = {
+    listStations,
+    getStationDetails,
+    addNewStation,
+    modifyStation,
+    removeStation
+};
