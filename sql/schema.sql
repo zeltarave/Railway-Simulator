@@ -79,13 +79,13 @@ BEGIN
               tgrelid = 'train'::regclass
     ) THEN
         CREATE TRIGGER set_timestamp_train
-        BEFORE UPDATE ON Trains
+        BEFORE UPDATE ON Train
         FOR EACH ROW
         EXECUTE PROCEDURE trigger_set_timestamp();
     END IF;
 END $$;
 
--- Modifica Platform per aggiungere la FK a Trains ora che Train è creata
+-- Modifica Platform per aggiungere la FK a Train ora che Train è creata
 DO $$
 BEGIN
     IF NOT EXISTS (
@@ -154,7 +154,7 @@ END $$;
 -- Creazione della tabella Announcement
 CREATE TABLE IF NOT EXISTS Announcement (
     announcement_id SERIAL PRIMARY KEY,
-    station_id INTEGER REFERENCES Stations(station_id) ON DELETE SET NULL,
+    station_id INTEGER REFERENCES Station(station_id) ON DELETE SET NULL,
     message_type ANNOUNCEMENT_MESSAGE_TYPE DEFAULT 'INFO',
     message_content_it TEXT NOT NULL,
     is_active BOOLEAN DEFAULT TRUE,
