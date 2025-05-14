@@ -15,7 +15,6 @@ const listStations = async (req, res, next) => {
             success: true,
             ...result
         });
-        res.status(200).json(stations);
     } catch (error) {
         next(error);
     }
