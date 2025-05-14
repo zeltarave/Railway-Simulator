@@ -1,4 +1,4 @@
-class apiError extends Error {
+class ApiError extends Error {
     constructor(statusCode, message, isOperational = true, stack = '') {
         super(message);
         this.statusCode = statusCode;
@@ -7,4 +7,4 @@ class apiError extends Error {
     }
 }
 
-module.exports = apiError;
+module.exports = ApiError;
