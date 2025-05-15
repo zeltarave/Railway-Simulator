@@ -62,7 +62,7 @@ describe('Station Service - Unit Tests', () => {
             expect(db.query.mock.calls[0][0]).toContain(`ORDER BY ${DEFAULT_SORT_BY} ${options.order.toUpperCase()}`);
         });
 
-        it('should use default order if provided order is invalid', async () => {
+        it('should use default order if provided order is invalid or not in whitelist', async () => {
             const options = { sortBy: 'name', order: 'INVALID_ORDER' };
             db.query
                 .mockResolvedValueOnce(mockEmptyStationsResult)
