@@ -34,46 +34,36 @@ const updateStationValidator = [
     body('name')
         .optional({ checkFalsy: true })
         .trim()
-        .notEmpty()
-        .withMessage('Station name cannot be empty if provided')
-        .isLength({ min: 2, max: 255 })
-        .withMessage('Station name must be between 2 and 255 characters long'),
+        .notEmpty().withMessage('Station name cannot be empty if provided')
+        .isLength({ min: 2, max: 255 }).withMessage('Station name must be between 2 and 255 characters long'),
     body('city')
         .optional({ checkFalsy: true })
         .trim()
-        .isLength({ max: 100 })
-        .withMessage('City name must be at most 100 characters long.'),
+        .isLength({ max: 100 }).withMessage('City name must be at most 100 characters long.'),
     body('country_code')
         .optional({ checkFalsy: true })
         .trim()
-        .isLength({ min: 2, max: 2 })
-        .withMessage('Country code must be 2 characters long.')
-        .isAlpha()
-        .withMessage('Country code must contain only alphabetic characters.'),
+        .isLength({ min: 2, max: 2 }).withMessage('Country code must be 2 characters long.')
+        .isAlpha().withMessage('Country code must contain only alphabetic characters.'),
 ];
 
 const listStationsValidator = [
     query('limit')
         .optional()
-        .isInt({ min: 1, max: 100 })
-        .withMessage('Limit must be an integer between 1 and 100.')
+        .isInt({ min: 1, max: 100 }).withMessage('Limit must be an integer between 1 and 100.')
         .toInt(),
     query('offset')
         .optional()
-        .isInt({ min: 0 })
-        .withMessage('Offset must be a non-negative integer.')
+        .isInt({ min: 0 }).withMessage('Offset must be a non-negative integer.')
         .toInt(),
     query('sortBy')
         .optional()
-        .isString()
-        .isIn(['station_id', 'name', 'city', 'country_code'])
-        .withMessage('Invalid sortBy field.'),
+        .isString().withMessage('sortBy must be a string.'),
     query('order')
         .optional()
-        .isString()
+        .isString().withMessage('Order must be a string.')
         .toUpperCase()
-        .isIn(['ASC', 'DESC'])
-        .withMessage('Invalid order value. Must be "ASC" or "DESC".'),
+        .isIn(['ASC', 'DESC']).withMessage('Invalid order value. Must be "ASC" or "DESC".'),
 ];
 
 module.exports = {
