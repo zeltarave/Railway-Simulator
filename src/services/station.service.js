@@ -1,9 +1,18 @@
 const db = require('../config/db.config');
 const ApiError = require('../utils/ApiError');
 
-const getAllStations = async ({ limit = 10, offset = 0, sortBy = 'name', order = 'ASC' } = {}) => {
+const ALLOWED_SORT_COLUMNS = ['station_id', 'name', 'city', 'country_code', 'created_at', 'updated_at'];
+const DEFAULT_SORT_BY = 'name';
+const DEFAULT_ORDER = 'ASC';
+
+const getAllStations = async ({ limit = 10, offset = 0, sortBy = DEFAULT_SORT_BY, order = DEFAULT_ORDER } = {}) => {
     try {
-        const query = `SELECT station_id, name, city, country_code, created_at, updated_at FROM Station ORDER BY ${sortBy} ${order} LIMIT $1 OFFSET $2`;
+        const sanitizedSortBy = ALLOWED_SORT_COLUMNS.includes(sortBy) ? sortBy : DEFAULT_SORT_BY;
+
+        const upperOrder = typeof order === 'string' ? order.toUpperCase() : '';
+        const sanitizedOrder = ['ASC', 'DESC'].includes(upperOrder) ? upperOrder : DEFAULT_ORDER;
+
+        const query = `SELECT station_id, name, city, country_code, created_at, updated_at FROM Station ORDER BY ${sanitizedSortBy} ${sanitizedOrder} LIMIT $1 OFFSET $2`;
         const countQuery = 'SELECT COUNT(*) FROM Station';
 
         const listQueryResult = await db.query(query, [limit, offset]);
@@ -14,7 +23,7 @@ const getAllStations = async ({ limit = 10, offset = 0, sortBy = 'name', order =
         let parsedCount;
         if (countRows && countRows.length > 0 && countRows[0] && countRows[0].count !== undefined) {
             parsedCount = parseInt(countRows[0].count, 10);
-        } else {;
+        } else {
             parsedCount = NaN;
         }
 
@@ -33,7 +42,7 @@ const getStationById = async (stationId) => {
         [stationId]
     );
     if (rows.length === 0) {
-        throw new ApiError(404, 'Station not found');
+        throw new ApiError(404, 'Station not found.');
     }
     return rows[0];
 };
@@ -66,14 +75,19 @@ const updateStation = async (stationId, { name, city, country_code }) => {
     try {
         const { rows } = await db.query(query, values);
         if (rows.length === 0) {
-            throw new ApiError(404, 'Station not found for update.');
+            throw new ApiError(404, 'Station not found for update, or no changes made that would return rows.');
         }
         return rows[0];
     } catch (error) {
+        if (error instanceof ApiError) {
+            throw error;
+        }
+
         if (error.code === '23505') {
             throw new ApiError(409, `Station with name "${newName}" already exists.`);
         }
-        throw new ApiError(500, 'Internal server error');
+
+        throw new ApiError(500, 'Internal server error during station update.');
     }
 };
 
