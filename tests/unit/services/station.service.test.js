@@ -168,7 +168,7 @@ describe('Station Service - Unit Tests', () => {
                 .rejects.toThrow(new ApiError(409, `Station with name "${newStationData.name}" already exists.`));
         });
 
-        it('should handle other database errors as Internal Server Error', async () => {
+        it('should throw ApiError 500 for other database errors', async () => {
             const newStationData = { name: 'Error Station', city: 'Any City', country_code: 'AC' };
             const dbError = new Error('Some unexpected DB error');
             db.query.mockRejectedValueOnce(dbError);
