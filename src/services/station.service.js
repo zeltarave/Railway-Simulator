@@ -1,38 +1,30 @@
 const db = require('../config/db.config');
 const ApiError = require('../utils/ApiError');
 
-const getAllStations = async ({ limit = 10, offset = 0, sortBy = 'name', order = 'ASC' }) => {
-    const validSortBy = ['station_id', 'name', 'city', 'country_code'];
-    const validOrder = ['ASC', 'DESC'];
+const getAllStations = async ({ limit = 10, offset = 0, sortBy = 'name', order = 'ASC' } = {}) => {
+    try {
+        const query = `SELECT station_id, name, city, country_code, created_at, updated_at FROM Station ORDER BY ${sortBy} ${order} LIMIT $1 OFFSET $2`;
+        const countQuery = 'SELECT COUNT(*) FROM Station';
 
-    if (!validSortBy.includes(sortBy.toLowerCase())) {
-        sortBy = 'name';
+        const listQueryResult = await db.query(query, [limit, offset]);
+        const { rows } = listQueryResult;
+        const countQueryResult = await db.query(countQuery);
+        const { rows: countRows } = countQueryResult;
+
+        let parsedCount;
+        if (countRows && countRows.length > 0 && countRows[0] && countRows[0].count !== undefined) {
+            parsedCount = parseInt(countRows[0].count, 10);
+        } else {;
+            parsedCount = NaN;
+        }
+
+        const totalStations = parsedCount;
+        const resultObject = { stations: rows, totalStations, limit, offset };
+        return resultObject;
+
+    } catch (error) {
+        throw error;
     }
-    if (!validOrder.includes(order.toUpperCase())) {
-        order = 'ASC';
-    }
-
-    const query = `
-        SELECT station_id, name, city, country_code, created_at, updated_at
-        FROM Station
-        ORDER BY ${sortBy} ${order}
-        LIMIT $1 OFFSET $2
-    `;
-    const countQuery = `
-        SELECT COUNT(*) AS count
-        FROM Station
-    `;
-
-    const { rows } = await db.query(query, [limit, offset]);
-    const { rows: countRows } = await db.query(countQuery);
-    const totalStations = parseInt(countRows[0].count, 10);
-
-    return {
-        stations: rows,
-        total: totalStations,
-        limit,
-        offset
-    };
 };
 
 const getStationById = async (stationId) => {
@@ -47,11 +39,7 @@ const getStationById = async (stationId) => {
 };
 
 const createStation = async ({ name, city, country_code }) => {
-        const query = `
-            INSERT INTO Station (name, city, country_code)
-            VALUES ($1, $2, $3)
-            RETURNING *
-        `;
+        const query = 'INSERT INTO Station (name, city, country_code) VALUES ($1, $2, $3) RETURNING *';
         const values = [name, city, country_code];
         try {
             const { rows } = await db.query(query, values);
@@ -73,12 +61,7 @@ const updateStation = async (stationId, { name, city, country_code }) => {
     const newName = name !== undefined ? name : existingStation.name;
     const newCity = city !== undefined ? city : existingStation.city;
     const newCountryCode = country_code !== undefined ? country_code : existingStation.country_code;
-    const query = `
-        UPDATE Station
-        SET name = $1, city = $2, country_code = $3
-        WHERE station_id = $4
-        RETURNING *
-    `;
+    const query = 'UPDATE Station SET name = $1, city = $2, country_code = $3 WHERE station_id = $4 RETURNING *';
     const values = [newName, newCity, newCountryCode, stationId];
     try {
         const { rows } = await db.query(query, values);
@@ -99,13 +82,13 @@ const deleteStation = async (stationId) => {
     if (!existingStation) {
         throw new ApiError(404, 'Station not found for deletion.');
     }
-    const query = `
-        DELETE FROM Station
-        WHERE station_id = $1
-        RETURNING *
-    `;
-    const { rowCount } = await db.query(query, [stationId]);
-    return rowCount > 0;
+    const query = 'DELETE FROM Station WHERE station_id = $1 RETURNING *';
+    try {
+        const { rowCount } = await db.query(query, [stationId]);
+        return rowCount > 0;
+    } catch (error) {
+        throw new ApiError(500, 'Internal server error during station deletion.');
+    }
 };
 
 module.exports = {
