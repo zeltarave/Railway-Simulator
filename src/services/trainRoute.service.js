@@ -2,6 +2,7 @@ const db = require('../config/db.config');
 const ApiError = require('../utils/ApiError');
 const trainService = require('./train.service');
 const stationService = require('./station.service');
+const { get } = require('../app');
 // const platformService = require('./platform.service');
 
 const TRAIN_ROUTE_ALLOWED_SORT_COLUMNS = ['sequence_number', 'scheduled_arrival_time', 'scheduled_departure_time', 'status'];
@@ -97,6 +98,27 @@ const getTrainRouteByTrainId = async (trainId, { sortBy = TRAIN_ROUTE_DEFAULT_SO
 };
 
 /**
+ * Recupera una specifica fermata del percorso tramite il suo ID.
+ * @param {number} routeStopId - L'ID della fermata del percorso.
+ * @returns {Promise<object>} L'oggetto fermata.
+ * @throws {ApiError} Se la fermata non viene trovata (404) o per errori DB (500).
+ */
+const getTrainStopById = async (routeStopId) => {
+    const query = 'SELECT * FROM TrainRoute WHERE route_stop_id = $1';
+    try {
+        const { rows, rowCount } = await db.query(query, [routeStopId]);
+        if (rowCount === 0) {
+            throw new ApiError(404, `Train route stop with ID ${routeStopId} not found.`);
+        }
+        return rows[0];
+    } catch (error) {
+        if (error instanceof ApiError) throw error;
+        console.error('Error in getTrainStopById service:', error);
+        throw new ApiError(500, 'Internal server error retrieving train stop.');
+    }
+};
+
+/**
  * Aggiorna i dettagli di una specifica fermata del percorso di un treno.
  * @param {number} routeStopId - L'ID della fermata del percorso (route_stop_id).
  * @param {object} updateData - Dati da aggiornare. Campi possibili:
@@ -185,6 +207,7 @@ const removeTrainStop = async (routeStopId) => {
 module.exports = {
     addStopToTrainRoute,
     getTrainRouteByTrainId,
+    getTrainStopById,
     updateTrainStop,
     removeTrainStop
 };

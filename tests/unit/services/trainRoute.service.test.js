@@ -275,4 +275,65 @@ describe('TrainRoute Service - Unit Tests', () => {
             ]);
         });
     });
+
+        describe('removeTrainStop', () => {
+        const routeStopId = 1;
+        const mockExistingStop = { route_stop_id: routeStopId, train_id: 1, station_id: 10 };
+
+        it('should return true if train route stop is found and deleted successfully', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockExistingStop], rowCount: 1 });
+            db.query.mockResolvedValueOnce({ rowCount: 1 });
+
+            const result = await trainRouteService.removeTrainStop(routeStopId);
+
+            expect(result).toBe(true);
+            expect(db.query).toHaveBeenCalledTimes(2);
+
+            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM TrainRoute WHERE route_stop_id = $1');
+            expect(db.query.mock.calls[0][1]).toEqual([routeStopId]);
+
+            expect(db.query.mock.calls[1][0]).toBe('DELETE FROM TrainRoute WHERE route_stop_id = $1');
+            expect(db.query.mock.calls[1][1]).toEqual([routeStopId]);
+        });
+
+        it('should throw ApiError 404 if train route stop to delete is not found (from getTrainStopById)', async () => {
+            db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+
+            await expect(trainRouteService.removeTrainStop(999))
+                .rejects.toThrow(new ApiError(404, `Train route stop with ID 999 not found.`));
+            
+            expect(db.query).toHaveBeenCalledTimes(1);
+            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM TrainRoute WHERE route_stop_id = $1');
+        });
+
+        it('should return false if delete operation affects no rows (e.g., race condition after getTrainStopById)', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockExistingStop], rowCount: 1 });
+            db.query.mockResolvedValueOnce({ rowCount: 0 });
+
+            const result = await trainRouteService.removeTrainStop(routeStopId);
+            expect(result).toBe(false);
+            expect(db.query).toHaveBeenCalledTimes(2);
+        });
+
+        it('should throw ApiError 500 for DB errors during delete operation', async () => {
+            const dbError = new Error('DB error during delete');
+
+            db.query.mockResolvedValueOnce({ rows: [mockExistingStop], rowCount: 1 });
+            db.query.mockRejectedValueOnce(dbError);
+
+            await expect(trainRouteService.removeTrainStop(routeStopId))
+                .rejects.toThrow(new ApiError(500, 'Internal server error removing train stop.'));
+            expect(db.query).toHaveBeenCalledTimes(2);
+        });
+
+        it('should propagate generic DB error from getTrainStopById if it occurs before delete attempt', async () => {
+            const dbError = new Error('Generic DB error from getTrainStopById');
+            db.query.mockRejectedValueOnce(dbError);
+        
+            await expect(trainRouteService.removeTrainStop(routeStopId))
+                .rejects.toThrow(new ApiError(500, 'Internal server error retrieving train stop.'));
+        
+            expect(db.query).toHaveBeenCalledTimes(1);
+        });
+    });
 });
