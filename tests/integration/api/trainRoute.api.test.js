@@ -1,4 +1,3 @@
-// tests/integration/api/trainRoutes.api.test.js
 const request = require('supertest');
 const path = require('path');
 
