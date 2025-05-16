@@ -8,6 +8,8 @@ const {
     listTrainsValidator,
 } = require('../validators/train.validator');
 
+const { trainScopedRouteStopRouter } = require('./trainRoute.routes');
+
 const router = express.Router();
 
 // GET /api/v1/trains - Lista di tutti i treni (con paginazione, ordinamento, filtri)
@@ -23,6 +25,14 @@ router.post('/',
     handleValidationErrors,
     trainController.addNewTrain
 );
+
+// Routes nidificate sotto /api/v1/trains/:trainId/route-stops 
+router.use('/:trainId/route-stops',
+    trainIdValidator,
+    handleValidationErrors,
+    trainScopedRouteStopRouter
+);
+
 
 // GET /api/v1/trains/:trainId - Dettagli di un treno specifico
 router.get('/:trainId',

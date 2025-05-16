@@ -29,6 +29,10 @@ app.use('/api/v1/stations', stationRoutes);
 const trainRoutes = require('./routes/train.routes');
 app.use('/api/v1/trains', trainRoutes);
 
+// Train Route Stop routes
+const { stopSpecificRouter } = require('./routes/trainRoute.routes');
+app.use('/api/v1/route-stops', stopSpecificRouter);
+
 // Gestione route non trovate (404)
 app.use((req, res, next) => {
     next(new ApiError(404, `The requested URL ${req.originalUrl} was not found on this server.`));
