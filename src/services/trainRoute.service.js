@@ -162,9 +162,29 @@ const updateTrainStop = async (routeStopId, updateData) => {
     }
 };
 
+/**
+ * Rimuove una specifica fermata del percorso di un treno.
+ * @param {number} routeStopId - L'ID della fermata del percorso (route_stop_id) da rimuovere.
+ * @returns {Promise<boolean>} True se la fermata è stata cancellata, false altrimenti.
+ * @throws {ApiError} Se la fermata non viene trovata (404) o per altri errori DB (500).
+ */
+const removeTrainStop = async (routeStopId) => {
+    await getTrainStopById(routeStopId);
+
+    const query = 'DELETE FROM TrainRoute WHERE route_stop_id = $1';
+    try {
+        const { rowCount } = await db.query(query, [routeStopId]);
+        return rowCount > 0;
+    } catch (error) {
+        console.error('Error in removeTrainStop service:', error);
+        throw new ApiError(500, 'Internal server error removing train stop.');
+    }
+};
+
 
 module.exports = {
     addStopToTrainRoute,
     getTrainRouteByTrainId,
     updateTrainStop,
+    removeTrainStop
 };
