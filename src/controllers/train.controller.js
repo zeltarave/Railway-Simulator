@@ -1,5 +1,5 @@
 const trainService = require('../services/train.service');
-const ApiError = require('../utils/ApiError'); // Anche se il service lancia ApiError, è buona norma averlo a disposizione
+const ApiError = require('../utils/ApiError');
 
 const listTrains = async (req, res, next) => {
     try {
