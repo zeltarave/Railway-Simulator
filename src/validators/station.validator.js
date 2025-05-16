@@ -12,10 +12,8 @@ const createStationValidator = [
     body('name')
         .trim()
         .notEmpty().withMessage('Station name is required.')
-        .isString()
-        .withMessage('Station name must be a string')
-        .isLength({ min: 2, max: 255 })
-        .withMessage('Station name must be between 2 and 255 characters long.'),
+        .isString().withMessage('Station name must be a string')
+        .isLength({ min: 2, max: 255 }).withMessage('Station name must be between 2 and 255 characters long.'),
     body('city')
         .optional({ checkFalsy: true})
         .trim()
