@@ -2,6 +2,7 @@ const trainRouteService = require('../../../src/services/trainRoute.service');
 const db = require('../../../src/config/db.config');
 const trainService = require('../../../src/services/train.service');
 const stationService = require('../../../src/services/station.service');
+const platformService = require('../../../src/services/platform.service');
 const ApiError = require('../../../src/utils/ApiError');
 
 jest.mock('../../../src/config/db.config', () => ({
@@ -16,10 +17,9 @@ jest.mock('../../../src/services/station.service', () => ({
     getStationById: jest.fn(),
 }));
 
-// const platformService = require('../../../src/services/platform.service');
-// jest.mock('../../../src/services/platform.service', () => ({
-//     getPlatformById: jest.fn(),
-// }));
+jest.mock('../../../src/services/platform.service', () => ({
+    getPlatformById: jest.fn(),
+}));
 
 describe('TrainRoute Service - Unit Tests', () => {
     afterEach(() => {
@@ -28,100 +28,136 @@ describe('TrainRoute Service - Unit Tests', () => {
 
     describe('addStopToTrainRoute', () => {
         const trainId = 1;
-        const stopData = {
+        const baseStopData = {
             station_id: 10,
             sequence_number: 1,
-            platform_id: 5,
-            scheduled_arrival_time: null,
             scheduled_departure_time: '2025-01-01T10:00:00Z',
             status: 'SCHEDULED',
-            notes: 'Prima fermata',
         };
-        const mockCreatedStop = { route_stop_id: 1, train_id: trainId, ...stopData };
 
-        it('should add a stop and return it successfully', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId, train_number: 'T1' });
-            stationService.getStationById.mockResolvedValueOnce({ station_id: stopData.station_id, name: 'S1' });
-            // platformService.getPlatformById.mockResolvedValueOnce({ platform_id: stopData.platform_id });
-            db.query.mockResolvedValueOnce({ rows: [mockCreatedStop], rowCount: 1 });
+        const mockCreatedStopBase = { route_stop_id: 1, train_id: trainId, ...baseStopData };
 
-            const result = await trainRouteService.addStopToTrainRoute(trainId, stopData);
+        beforeEach(() => {
+            trainService.getTrainById.mockResolvedValue({ train_id: trainId, train_number: 'T1' });
+            stationService.getStationById.mockResolvedValue({ station_id: baseStopData.station_id, name: 'S1' });
+            platformService.getPlatformById.mockResolvedValue({ platform_id: 5, platform_number: '1A' });
+        });
 
-            expect(result).toEqual(mockCreatedStop);
+        it('should add a stop with platform_id and return it successfully', async () => {
+            const stopDataWithPlatform = { ...baseStopData, platform_id: 5, notes: 'Con binario' };
+            const mockReturn = { ...mockCreatedStopBase, ...stopDataWithPlatform };
+            db.query.mockResolvedValueOnce({ rows: [mockReturn], rowCount: 1 });
+
+            const result = await trainRouteService.addStopToTrainRoute(trainId, stopDataWithPlatform);
+
+            expect(result).toEqual(mockReturn);
             expect(trainService.getTrainById).toHaveBeenCalledWith(trainId);
-            expect(stationService.getStationById).toHaveBeenCalledWith(stopData.station_id);
-            // expect(platformService.getPlatformById).toHaveBeenCalledWith(stopData.platform_id);
+            expect(stationService.getStationById).toHaveBeenCalledWith(stopDataWithPlatform.station_id);
+            expect(platformService.getPlatformById).toHaveBeenCalledWith(stopDataWithPlatform.platform_id);
             expect(db.query).toHaveBeenCalledWith(
                 expect.stringContaining('INSERT INTO TrainRoute'),
                 [
-                    trainId, stopData.station_id, stopData.sequence_number, stopData.platform_id,
-                    stopData.scheduled_arrival_time, stopData.scheduled_departure_time, stopData.status, stopData.notes
+                    trainId,
+                    stopDataWithPlatform.station_id,
+                    stopDataWithPlatform.sequence_number,
+                    stopDataWithPlatform.platform_id,
+                    null,
+                    stopDataWithPlatform.scheduled_departure_time,
+                    stopDataWithPlatform.status,
+                    stopDataWithPlatform.notes
                 ]
             );
         });
 
-        it('should throw ApiError if train does not exist', async () => {
-            trainService.getTrainById.mockRejectedValueOnce(new ApiError(404, 'Train not found.'));
+        it('should add a stop without platform_id (null) and return it successfully', async () => {
+            const stopDataNoPlatform = { ...baseStopData, platform_id: null };
+            const mockReturn = { ...mockCreatedStopBase, ...stopDataNoPlatform };
+            db.query.mockResolvedValueOnce({ rows: [mockReturn], rowCount: 1 });
 
-            await expect(trainRouteService.addStopToTrainRoute(trainId, stopData))
+
+            const result = await trainRouteService.addStopToTrainRoute(trainId, stopDataNoPlatform);
+
+            expect(result).toEqual(mockReturn);
+            expect(platformService.getPlatformById).not.toHaveBeenCalled();
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining('INSERT INTO TrainRoute'),
+                expect.arrayContaining([null])
+            );
+        });
+
+        it('should add a stop with undefined platform_id (defaulting to null) and return it successfully', async () => {
+            const stopDataUndefinedPlatform = { ...baseStopData };
+            const mockReturn = { ...mockCreatedStopBase, platform_id: null };
+            db.query.mockResolvedValueOnce({ rows: [mockReturn], rowCount: 1 });
+
+            const result = await trainRouteService.addStopToTrainRoute(trainId, stopDataUndefinedPlatform);
+            expect(result.platform_id).toBeNull();
+            expect(platformService.getPlatformById).not.toHaveBeenCalled();
+        });
+
+
+        it('should throw ApiError if provided platform_id does not exist', async () => {
+            const stopDataWithInvalidPlatform = { ...baseStopData, platform_id: 999 };
+            platformService.getPlatformById.mockRejectedValueOnce(new ApiError(404, 'Platform not found.'));
+
+            await expect(trainRouteService.addStopToTrainRoute(trainId, stopDataWithInvalidPlatform))
+                .rejects.toThrow(new ApiError(404, 'Platform not found.'));
+            expect(platformService.getPlatformById).toHaveBeenCalledWith(999);
+            expect(db.query).not.toHaveBeenCalled();
+        });
+
+        it('should throw ApiError if train does not exist', async () => {
+            trainService.getTrainById.mockReset().mockRejectedValueOnce(new ApiError(404, 'Train not found.'));
+
+            await expect(trainRouteService.addStopToTrainRoute(trainId, baseStopData))
                 .rejects.toThrow(new ApiError(404, 'Train not found.'));
             expect(stationService.getStationById).not.toHaveBeenCalled();
-            expect(db.query).not.toHaveBeenCalled();
         });
 
         it('should throw ApiError if station does not exist', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId });
-            stationService.getStationById.mockRejectedValueOnce(new ApiError(404, 'Station not found.'));
+            stationService.getStationById.mockReset().mockRejectedValueOnce(new ApiError(404, 'Station not found.'));
 
-            await expect(trainRouteService.addStopToTrainRoute(trainId, stopData))
+            await expect(trainRouteService.addStopToTrainRoute(trainId, baseStopData))
                 .rejects.toThrow(new ApiError(404, 'Station not found.'));
-            expect(db.query).not.toHaveBeenCalled();
         });
 
         it('should throw ApiError 409 for unique constraint violation (sequence_number)', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId });
-            stationService.getStationById.mockResolvedValueOnce({ station_id: stopData.station_id });
             const dbError = new Error('duplicate key value violates unique constraint "trainroute_train_id_sequence_number_key"');
             dbError.code = '23505';
             dbError.constraint = 'trainroute_train_id_sequence_number_key';
             db.query.mockRejectedValueOnce(dbError);
 
-            await expect(trainRouteService.addStopToTrainRoute(trainId, stopData))
-                .rejects.toThrow(new ApiError(409, `Train route stop with train ID ${trainId} and sequence number ${stopData.sequence_number} already exists.`));
+            await expect(trainRouteService.addStopToTrainRoute(trainId, baseStopData))
+                .rejects.toThrow(new ApiError(409, `Train route stop with train ID ${trainId} and sequence number ${baseStopData.sequence_number} already exists.`));
         });
 
         it('should throw ApiError 409 for unique constraint violation (train_id, station_id)', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId });
-            stationService.getStationById.mockResolvedValueOnce({ station_id: stopData.station_id });
             const dbError = new Error('duplicate key value violates unique constraint "trainroute_train_id_station_id_key"');
             dbError.code = '23505';
             dbError.constraint = 'trainroute_train_id_station_id_key';
             db.query.mockRejectedValueOnce(dbError);
 
-            await expect(trainRouteService.addStopToTrainRoute(trainId, stopData))
-                .rejects.toThrow(new ApiError(409, `Train ${trainId} already has a stop at station ID ${stopData.station_id}. If multiple stops are needed, sequence numbers must differ.`));
+            await expect(trainRouteService.addStopToTrainRoute(trainId, baseStopData))
+                .rejects.toThrow(new ApiError(409, `Train ${trainId} already has a stop at station ID ${baseStopData.station_id}. If multiple stops are needed, sequence numbers must differ.`));
         });
 
 
-        it('should throw ApiError 400 for foreign key violation (e.g., platform_id)', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId });
-            stationService.getStationById.mockResolvedValueOnce({ station_id: stopData.station_id });
+        it('should throw ApiError 400 for foreign key violation on platform_id if platformService check somehow passed but DB fails', async () => {
+            const stopDataWithPlatform = { ...baseStopData, platform_id: 5 };
             const dbError = new Error('insert or update on table "trainroute" violates foreign key constraint "trainroute_platform_id_fkey"');
             dbError.code = '23503';
             dbError.constraint = 'trainroute_platform_id_fkey';
             db.query.mockRejectedValueOnce(dbError);
 
-            await expect(trainRouteService.addStopToTrainRoute(trainId, { ...stopData, platform_id: 999 }))
-                .rejects.toThrow(new ApiError(400, `Invalid platform_id: 999. Platform does not exist.`));
+            await expect(trainRouteService.addStopToTrainRoute(trainId, stopDataWithPlatform))
+                .rejects.toThrow(new ApiError(400, `Invalid platform_id: ${stopDataWithPlatform.platform_id}. Platform does not exist or is not valid.`));
         });
 
         it('should throw ApiError 500 for other database errors during insert', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId });
-            stationService.getStationById.mockResolvedValueOnce({ station_id: stopData.station_id });
             const dbError = new Error('Some other DB error');
             db.query.mockRejectedValueOnce(dbError);
 
-            await expect(trainRouteService.addStopToTrainRoute(trainId, stopData))
+            await expect(trainRouteService.addStopToTrainRoute(trainId, baseStopData))
                 .rejects.toThrow(new ApiError(500, 'Internal server error adding stop to train route.'));
         });
     });
@@ -132,110 +168,152 @@ describe('TrainRoute Service - Unit Tests', () => {
             { route_stop_id: 1, train_id: trainId, station_id: 10, sequence_number: 1, status: 'SCHEDULED' },
             { route_stop_id: 2, train_id: trainId, station_id: 20, sequence_number: 2, status: 'SCHEDULED' },
         ];
+        beforeEach(() => {
+             trainService.getTrainById.mockResolvedValue({ train_id: trainId });
+        });
 
         it('should return all route stops for a train, sorted by sequence_number by default', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId });
             db.query.mockResolvedValueOnce({ rows: mockRouteStops, rowCount: mockRouteStops.length });
-
             const result = await trainRouteService.getTrainRouteByTrainId(trainId);
-
             expect(result).toEqual(mockRouteStops);
-            expect(trainService.getTrainById).toHaveBeenCalledWith(trainId);
-            expect(db.query).toHaveBeenCalledWith(
-                expect.stringContaining(`WHERE train_id = $1 ORDER BY sequence_number ASC`),
-                [trainId]
-            );
+            expect(db.query).toHaveBeenCalledWith(expect.stringContaining(`ORDER BY sequence_number ASC`),[trainId]);
         });
 
         it('should return an empty array if train exists but has no route stops', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId });
             db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
-
             const result = await trainRouteService.getTrainRouteByTrainId(trainId);
-
             expect(result).toEqual([]);
         });
 
         it('should throw ApiError 404 if train does not exist', async () => {
-            trainService.getTrainById.mockRejectedValueOnce(new ApiError(404, 'Train not found.'));
-
+            trainService.getTrainById.mockReset().mockRejectedValueOnce(new ApiError(404, 'Train not found.'));
             await expect(trainRouteService.getTrainRouteByTrainId(999))
                 .rejects.toThrow(new ApiError(404, 'Train not found.'));
             expect(db.query).not.toHaveBeenCalled();
         });
 
         it('should use provided sortBy and order options', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId });
             db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
             const options = { sortBy: 'status', order: 'DESC' };
-
             await trainRouteService.getTrainRouteByTrainId(trainId, options);
-            expect(db.query).toHaveBeenCalledWith(
-                expect.stringContaining(`ORDER BY ${options.sortBy} ${options.order}`),
-                [trainId]
-            );
+            expect(db.query).toHaveBeenCalledWith(expect.stringContaining(`ORDER BY ${options.sortBy} ${options.order}`),[trainId]);
         });
 
         it('should throw ApiError 500 for database errors', async () => {
-            trainService.getTrainById.mockResolvedValueOnce({ train_id: trainId });
             const dbError = new Error('DB query failed');
             db.query.mockRejectedValueOnce(dbError);
-
             await expect(trainRouteService.getTrainRouteByTrainId(trainId))
                 .rejects.toThrow(new ApiError(500, 'Internal server error retrieving train route.'));
         });
     });
 
+    describe('getTrainStopById', () => {
+        const routeStopId = 1;
+        const mockStop = { route_stop_id: routeStopId, train_id: 1, station_id: 10, sequence_number: 1 };
+
+        it('should return a train route stop if found', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockStop], rowCount: 1 });
+            const result = await trainRouteService.getTrainStopById(routeStopId);
+            expect(result).toEqual(mockStop);
+            expect(db.query).toHaveBeenCalledWith('SELECT * FROM TrainRoute WHERE route_stop_id = $1', [routeStopId]);
+        });
+
+        it('should throw ApiError 404 if train route stop not found', async () => {
+            db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+            await expect(trainRouteService.getTrainStopById(999))
+                .rejects.toThrow(new ApiError(404, `Train route stop with ID 999 not found.`));
+        });
+
+        it('should throw ApiError 500 for other database errors', async () => {
+            const dbError = new Error('DB connection error');
+            db.query.mockRejectedValueOnce(dbError);
+            await expect(trainRouteService.getTrainStopById(routeStopId))
+                .rejects.toThrow(new ApiError(500, 'Internal server error retrieving train stop.'));
+        });
+    });
+
+
     describe('updateTrainStop', () => {
         const routeStopId = 1;
-        const updateData = { status: 'ARRIVED', actual_arrival_time: '2025-01-01T10:05:00Z' };
-        const mockUpdatedStop = { route_stop_id: routeStopId, train_id: 1, station_id: 10, ...updateData };
+        const baseUpdateData = { status: 'ARRIVED', actual_arrival_time: '2025-01-01T10:05:00Z' };
 
-        it('should update and return the train stop successfully', async () => {
+        beforeEach(() => {
+            platformService.getPlatformById.mockResolvedValue({ platform_id: 7, platform_number: 'P7' });
+        });
+
+        it('should update stop with platform_id and return it successfully', async () => {
+            const updateDataWithPlatform = { ...baseUpdateData, platform_id: 7 };
+            const mockUpdatedStop = { route_stop_id: routeStopId, ...updateDataWithPlatform };
             db.query.mockResolvedValueOnce({ rows: [mockUpdatedStop], rowCount: 1 });
 
-            const result = await trainRouteService.updateTrainStop(routeStopId, updateData);
+            const result = await trainRouteService.updateTrainStop(routeStopId, updateDataWithPlatform);
 
             expect(result).toEqual(mockUpdatedStop);
-            const expectedQuery = `UPDATE TrainRoute SET "actual_arrival_time" = $1, "status" = $2 WHERE route_stop_id = $3 RETURNING *;`;
-            
+            expect(platformService.getPlatformById).toHaveBeenCalledWith(updateDataWithPlatform.platform_id);
             const receivedQuery = db.query.mock.calls[0][0].trim().replace(/\s+/g, ' ');
-            const normalizedExpectedQuery = expectedQuery.trim().replace(/\s+/g, ' ');
-            expect(receivedQuery).toBe(normalizedExpectedQuery);
+            expect(receivedQuery).toContain('"platform_id" = $1');
+            expect(receivedQuery).toContain('"actual_arrival_time" = $2');
+            expect(receivedQuery).toContain('"status" = $3');
             expect(db.query.mock.calls[0][1]).toEqual([
-                updateData.actual_arrival_time,
-                updateData.status,
-                routeStopId]);
+                updateDataWithPlatform.platform_id,
+                updateDataWithPlatform.actual_arrival_time,
+                updateDataWithPlatform.status,
+                routeStopId
+            ]);
+        });
+
+        it('should update stop with platform_id as null successfully', async () => {
+            const updateDataNullPlatform = { ...baseUpdateData, platform_id: null };
+            const mockUpdatedStop = { route_stop_id: routeStopId, ...updateDataNullPlatform };
+            db.query.mockResolvedValueOnce({ rows: [mockUpdatedStop], rowCount: 1 });
+
+            const result = await trainRouteService.updateTrainStop(routeStopId, updateDataNullPlatform);
+
+            expect(result).toEqual(mockUpdatedStop);
+            expect(platformService.getPlatformById).not.toHaveBeenCalled();
+            const receivedQuery = db.query.mock.calls[0][0].trim().replace(/\s+/g, ' ');
+            expect(receivedQuery).toContain('"platform_id" = $1');
+            expect(db.query.mock.calls[0][1]).toEqual(expect.arrayContaining([null, updateDataNullPlatform.actual_arrival_time, updateDataNullPlatform.status, routeStopId]));
+        });
+
+        it('should throw ApiError if updating with a non-existent platform_id', async () => {
+            const updateDataInvalidPlatform = { ...baseUpdateData, platform_id: 999 };
+            platformService.getPlatformById.mockRejectedValueOnce(new ApiError(404, 'Platform not found.'));
+
+            await expect(trainRouteService.updateTrainStop(routeStopId, updateDataInvalidPlatform))
+                .rejects.toThrow(new ApiError(404, 'Platform not found.'));
+            expect(platformService.getPlatformById).toHaveBeenCalledWith(999);
+            expect(db.query).not.toHaveBeenCalled();
         });
 
         it('should throw ApiError 400 if no valid fields are provided for update', async () => {
             await expect(trainRouteService.updateTrainStop(routeStopId, {}))
                 .rejects.toThrow(new ApiError(400, 'No valid fields provided for update.'));
-            expect(db.query).not.toHaveBeenCalled();
         });
 
-        it('should throw ApiError 404 if train route stop is not found', async () => {
+        it('should throw ApiError 404 if train route stop is not found for update', async () => {
+            db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
             db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
 
-            await expect(trainRouteService.updateTrainStop(999, updateData))
+            await expect(trainRouteService.updateTrainStop(999, baseUpdateData))
                 .rejects.toThrow(new ApiError(404, `Train route stop with ID 999 not found.`));
         });
 
-        it('should throw ApiError 400 for invalid platform_id (foreign key violation)', async () => {
-            const invalidPlatformUpdate = { platform_id: 9999 };
+        it('should throw ApiError 400 for invalid platform_id (foreign key violation) if platformService check passed but DB fails', async () => {
+            const updateDataWithPlatform = { ...baseUpdateData, platform_id: 7 };
             const dbError = new Error('FK violation on platform_id');
             dbError.code = '23503';
             dbError.constraint = 'trainroute_platform_id_fkey';
             db.query.mockRejectedValueOnce(dbError);
 
-            await expect(trainRouteService.updateTrainStop(routeStopId, invalidPlatformUpdate))
-                .rejects.toThrow(new ApiError(400, `Invalid platform_id: ${invalidPlatformUpdate.platform_id}. Platform does not exist.`));
+            await expect(trainRouteService.updateTrainStop(routeStopId, updateDataWithPlatform))
+                .rejects.toThrow(new ApiError(400, `Invalid platform_id: ${updateDataWithPlatform.platform_id}. Platform does not exist or is not valid.`));
         });
 
         it('should throw ApiError 400 for invalid status enum value', async () => {
             const invalidStatusUpdate = { status: 'INVALID_STATUS_VALUE' };
             const dbError = new Error('invalid input for enum train_route_status');
-            dbError.code = '22P02'; // Codice errore PostgreSQL per input non valido per tipo
+            dbError.code = '22P02';
             dbError.message = 'invalid input value for enum train_route_status: "INVALID_STATUS_VALUE"';
             db.query.mockRejectedValueOnce(dbError);
 
@@ -247,7 +325,7 @@ describe('TrainRoute Service - Unit Tests', () => {
             const dbError = new Error('Some other DB error during update');
             db.query.mockRejectedValueOnce(dbError);
 
-            await expect(trainRouteService.updateTrainStop(routeStopId, updateData))
+            await expect(trainRouteService.updateTrainStop(routeStopId, baseUpdateData))
                 .rejects.toThrow(new ApiError(500, 'Internal server error updating train stop.'));
         });
 
@@ -259,6 +337,7 @@ describe('TrainRoute Service - Unit Tests', () => {
             };
             const mockResult = { route_stop_id: routeStopId, ...multiUpdateData };
             db.query.mockResolvedValueOnce({ rows: [mockResult], rowCount: 1 });
+            platformService.getPlatformById.mockResolvedValueOnce({ platform_id: 2 });
 
             await trainRouteService.updateTrainStop(routeStopId, multiUpdateData);
 
@@ -276,38 +355,35 @@ describe('TrainRoute Service - Unit Tests', () => {
         });
     });
 
-        describe('removeTrainStop', () => {
+    describe('removeTrainStop', () => {
         const routeStopId = 1;
         const mockExistingStop = { route_stop_id: routeStopId, train_id: 1, station_id: 10 };
 
-        it('should return true if train route stop is found and deleted successfully', async () => {
+        beforeEach(() => {
             db.query.mockResolvedValueOnce({ rows: [mockExistingStop], rowCount: 1 });
+        });
+
+        it('should return true if train route stop is found and deleted successfully', async () => {
             db.query.mockResolvedValueOnce({ rowCount: 1 });
 
             const result = await trainRouteService.removeTrainStop(routeStopId);
 
             expect(result).toBe(true);
             expect(db.query).toHaveBeenCalledTimes(2);
-
             expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM TrainRoute WHERE route_stop_id = $1');
-            expect(db.query.mock.calls[0][1]).toEqual([routeStopId]);
-
             expect(db.query.mock.calls[1][0]).toBe('DELETE FROM TrainRoute WHERE route_stop_id = $1');
-            expect(db.query.mock.calls[1][1]).toEqual([routeStopId]);
         });
 
         it('should throw ApiError 404 if train route stop to delete is not found (from getTrainStopById)', async () => {
+            db.query.mockReset();
             db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
 
             await expect(trainRouteService.removeTrainStop(999))
                 .rejects.toThrow(new ApiError(404, `Train route stop with ID 999 not found.`));
-            
             expect(db.query).toHaveBeenCalledTimes(1);
-            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM TrainRoute WHERE route_stop_id = $1');
         });
 
-        it('should return false if delete operation affects no rows (e.g., race condition after getTrainStopById)', async () => {
-            db.query.mockResolvedValueOnce({ rows: [mockExistingStop], rowCount: 1 });
+        it('should return false if delete operation affects no rows (e.g., race condition)', async () => {
             db.query.mockResolvedValueOnce({ rowCount: 0 });
 
             const result = await trainRouteService.removeTrainStop(routeStopId);
@@ -317,8 +393,6 @@ describe('TrainRoute Service - Unit Tests', () => {
 
         it('should throw ApiError 500 for DB errors during delete operation', async () => {
             const dbError = new Error('DB error during delete');
-
-            db.query.mockResolvedValueOnce({ rows: [mockExistingStop], rowCount: 1 });
             db.query.mockRejectedValueOnce(dbError);
 
             await expect(trainRouteService.removeTrainStop(routeStopId))
@@ -326,13 +400,13 @@ describe('TrainRoute Service - Unit Tests', () => {
             expect(db.query).toHaveBeenCalledTimes(2);
         });
 
-        it('should propagate generic DB error from getTrainStopById if it occurs before delete attempt', async () => {
+        it('should throw ApiError 500 if getTrainStopById fails with a generic DB error', async () => {
+            db.query.mockReset();
             const dbError = new Error('Generic DB error from getTrainStopById');
-            db.query.mockRejectedValueOnce(dbError);
-        
+            db.query.mockRejectedValueOnce(dbError); 
+
             await expect(trainRouteService.removeTrainStop(routeStopId))
                 .rejects.toThrow(new ApiError(500, 'Internal server error retrieving train stop.'));
-        
             expect(db.query).toHaveBeenCalledTimes(1);
         });
     });

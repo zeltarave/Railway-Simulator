@@ -3,7 +3,7 @@ const ApiError = require('../utils/ApiError');
 const trainService = require('./train.service');
 const stationService = require('./station.service');
 const { get } = require('../app');
-// const platformService = require('./platform.service');
+const platformService = require('./platform.service');
 
 const TRAIN_ROUTE_ALLOWED_SORT_COLUMNS = ['sequence_number', 'scheduled_arrival_time', 'scheduled_departure_time', 'status'];
 const TRAIN_ROUTE_DEFAULT_SORT_BY = 'sequence_number';
@@ -39,9 +39,9 @@ const addStopToTrainRoute = async (trainId, stopData) => {
 
     await stationService.getStationById(station_id);
 
-    // if (platform_id) {
-    //     await platformService.getPlatformById(platform_id);
-    // }
+    if (platform_id !== null && platform_id !== undefined) {
+        await platformService.getPlatformById(platform_id);
+    }
 
     const query = 'INSERT INTO TrainRoute (train_id, station_id, sequence_number, platform_id, scheduled_arrival_time, scheduled_departure_time, status, notes) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;'
     const values = [
@@ -64,7 +64,7 @@ const addStopToTrainRoute = async (trainId, stopData) => {
         }
         if (error.code === '23503') {
              if (error.constraint && error.constraint.includes('platform_id')) {
-                throw new ApiError(400, `Invalid platform_id: ${platform_id}. Platform does not exist.`);
+                throw new ApiError(400, `Invalid platform_id: ${platform_id}. Platform does not exist or is not valid.`);
             }
             throw new ApiError(400, `A foreign key constraint violation occurred: ${error.detail || error.message}`);
         }
@@ -150,9 +150,9 @@ const updateTrainStop = async (routeStopId, updateData) => {
         throw new ApiError(400, 'No valid fields provided for update.');
     }
 
-    // if (updates.platform_id && updateData.platform_id !== null) {
-    //     await platformService.getPlatformById(updateData.platform_id);
-    // }
+    if (updates.platform_id && updateData.platform_id !== null) {
+        await platformService.getPlatformById(updateData.platform_id);
+    }
 
     const setClauses = Object.entries(updates)
         .map(([key, placeholder]) => `"${key}" = ${placeholder}`)
@@ -164,6 +164,7 @@ const updateTrainStop = async (routeStopId, updateData) => {
     try {
         const { rows, rowCount } = await db.query(query, values);
         if (rowCount === 0) {
+            await getTrainStopById(routeStopId);
             throw new ApiError(404, `Train route stop with ID ${routeStopId} not found.`);
         }
         return rows[0];
@@ -172,7 +173,7 @@ const updateTrainStop = async (routeStopId, updateData) => {
 
         if (error.code === '23503') {
             if (error.constraint && error.constraint.includes('platform_id')) {
-                throw new ApiError(400, `Invalid platform_id: ${updateData.platform_id}. Platform does not exist.`);
+                throw new ApiError(400, `Invalid platform_id: ${updateData.platform_id}. Platform does not exist or is not valid.`);
             }
             throw new ApiError(400, `A foreign key constraint violation occurred: ${error.detail || error.message}`);
         }
