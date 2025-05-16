@@ -2,26 +2,25 @@ const express = require('express');
 const trainRouteController = require('../controllers/trainRoute.controller');
 const { handleValidationErrors } = require('../middleware/validation.middleware');
 const {
-    trainIdParamValidator,
     routeStopIdParamValidator,
     addStopValidator,
     updateStopValidator,
     listTrainRouteStopsValidator,
 } = require('../validators/trainRoute.validator');
 
-const router = express.Router();
+const trainScopedRouter = express.Router({ mergeParams: true });
 
 // --- Routes nidificate sotto /api/v1/trains/:trainId ---
 
 // POST /api/v1/trains/:trainId/route-stops - Aggiunge una fermata al percorso di un treno
-router.post('/', // Il path qui è relativo al punto di montaggio
+trainScopedRouter.post('/',
     addStopValidator,
     handleValidationErrors,
     trainRouteController.addTrainStop
 );
 
 // GET /api/v1/trains/:trainId/route-stops - Recupera tutte le fermate per un treno
-router.get('/',
+trainScopedRouter.get('/',
     listTrainRouteStopsValidator,
     handleValidationErrors,
     trainRouteController.getTrainRoute
@@ -48,6 +47,6 @@ stopSpecificRouter.delete('/:routeStopId',
 
 
 module.exports = {
-    trainScopedRouteStopRouter: router,
+    trainScopedRouteStopRouter: trainScopedRouter,
     stopSpecificRouter: stopSpecificRouter
 };

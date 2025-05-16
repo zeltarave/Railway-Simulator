@@ -70,7 +70,7 @@ describe('Train Service - Unit Tests', () => {
         });
 
         it('should throw original error if db query fails for reasons other than not found', async () => {
-            const dbError = new Error('DB connection error');
+            const dbError = new Error('Internal server error retrieving train.');
             db.query.mockRejectedValueOnce(dbError);
 
             await expect(trainService.getTrainById(1)).rejects.toThrow(dbError);

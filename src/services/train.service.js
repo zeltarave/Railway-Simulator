@@ -69,11 +69,17 @@ const createTrain = async ({ train_number, type, operator }) => {
  */
 const getTrainById = async (trainId) => {
     const query = 'SELECT * FROM Train WHERE train_id = $1';
-    const { rows } = await db.query(query, [trainId]);
-    if (rows.length === 0) {
-        throw new ApiError(404, 'Train not found.');
+    try {
+        const { rows, rowCount } = await db.query(query, [trainId]);
+        if (rowCount === 0) {
+            throw new ApiError(404, 'Train not found.');
+        }
+        return rows[0];
+    } catch (error) {
+        if (error instanceof ApiError) throw error;
+        console.error('Error in getTrainById service:', error);
+        throw new ApiError(500, 'Internal server error retrieving train.');
     }
-    return rows[0];
 };
 
 
