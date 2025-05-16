@@ -1,6 +1,10 @@
 const trainService = require('../services/train.service');
 const ApiError = require('../utils/ApiError');
 
+/**
+ * Recupera tutte le informazioni sui treni.
+ * Richiesta: GET /api/v1/trains
+ */
 const listTrains = async (req, res, next) => {
     try {
         const { limit, offset, sortBy, order } = req.query;
@@ -16,6 +20,10 @@ const listTrains = async (req, res, next) => {
     }
 };
 
+/**
+ * Recupera i dettagli di un treno specifico.
+ * Richiesta: GET /api/v1/trains/:trainId
+ */
 const getTrainDetails = async (req, res, next) => {
     try {
         const { trainId } = req.params;
@@ -29,6 +37,10 @@ const getTrainDetails = async (req, res, next) => {
     }
 };
 
+/**
+ * Crea un nuovo treno.
+ * Richiesta: POST /api/v1/trains
+ */
 const addNewTrain = async (req, res, next) => {
     try {
         const { train_number, type, operator } = req.body;
@@ -42,6 +54,10 @@ const addNewTrain = async (req, res, next) => {
     }
 };
 
+/**
+ * Aggiorna i dettagli di un treno esistente.
+ * Richiesta: PUT /api/v1/trains/:trainId
+ */
 const modifyTrain = async (req, res, next) => {
     try {
         const { trainId } = req.params;
@@ -57,6 +73,10 @@ const modifyTrain = async (req, res, next) => {
     }
 };
 
+/**
+ * Rimuove un treno specifico.
+ * Richiesta: DELETE /api/v1/trains/:trainId
+ */
 const removeTrain = async (req, res, next) => {
     try {
         const { trainId } = req.params; 
