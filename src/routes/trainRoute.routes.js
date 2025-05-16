@@ -48,6 +48,6 @@ stopSpecificRouter.delete('/:routeStopId',
 
 
 module.exports = {
-    trainScopedRouteStopRouter: router, // Da montare sotto /trains/:trainId/route-stops
-    stopSpecificRouter: stopSpecificRouter // Da montare sotto /api/v1/route-stops
+    trainScopedRouteStopRouter: router,
+    stopSpecificRouter: stopSpecificRouter
 };
