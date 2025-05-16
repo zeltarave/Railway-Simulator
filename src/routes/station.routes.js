@@ -10,24 +10,28 @@ const {
 
 const router = express.Router();
 
+// GET /api/v1/stations - Lista di tutte le stazioni (con paginazione, ordinamento, filtri)
 router.get('/',
     listStationsValidator,
     handleValidationErrors,
     stationController.listStations
 );
 
+// POST /api/v1/trains - Crea una nuova stazione
 router.post('/',
     createStationValidator,
     handleValidationErrors,
     stationController.addNewStation
 );
 
+// GET /api/v1/trains/:trainId - Dettagli di una stazione specifica
 router.get('/:stationId',
     stationIdValidator,
     handleValidationErrors,
     stationController.getStationDetails
 );
 
+// PUT /api/v1/trains/:trainId - Aggiorna una stazione esistente
 router.put('/:stationId',
     stationIdValidator,
     updateStationValidator,
@@ -35,6 +39,7 @@ router.put('/:stationId',
     stationController.modifyStation
 );
 
+// DELETE /api/v1/trains/:trainId - Cancella una stazione
 router.delete('/:stationId',
     stationIdValidator,
     handleValidationErrors,
