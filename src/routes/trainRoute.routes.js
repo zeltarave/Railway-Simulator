@@ -40,7 +40,11 @@ stopSpecificRouter.put('/:routeStopId',
 );
 
 // DELETE /api/v1/route-stops/:routeStopId - Cancella una specifica fermata
-stopSpecificRouter.delete('/:routeStopId', routeStopIdParamValidator, handleValidationErrors, trainRouteController.removeTrainStop);
+stopSpecificRouter.delete('/:routeStopId',
+    routeStopIdParamValidator,
+    handleValidationErrors,
+    trainRouteController.removeTrainStop
+);
 
 
 module.exports = {
