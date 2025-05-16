@@ -84,13 +84,7 @@ const getPlatformsByStationId = async (stationId, { limit = 10, offset = 0, sort
         const upperOrder = typeof order === 'string' ? order.toUpperCase() : '';
         const sanitizedOrder = ['ASC', 'DESC'].includes(upperOrder) ? upperOrder : PLATFORM_DEFAULT_ORDER;
 
-        const queryText = `
-            SELECT platform_id, station_id, platform_number, status, current_train_id, created_at, updated_at
-            FROM Platform
-            WHERE station_id = $1
-            ORDER BY ${sanitizedSortBy} ${sanitizedOrder}
-            LIMIT $2 OFFSET $3;
-        `;
+        const queryText = `SELECT platform_id, station_id, platform_number, status, current_train_id, created_at, updated_at FROM Platform WHERE station_id = $1 ORDER BY ${sanitizedSortBy} ${sanitizedOrder} LIMIT $2 OFFSET $3;`;
         const countQuery = 'SELECT COUNT(*) FROM Platform WHERE station_id = $1';
 
         const listQueryResult = await db.query(queryText, [stationId, limit, offset]);
@@ -156,11 +150,7 @@ const updatePlatform = async (platformId, updateData) => {
         .map(([key, placeholder]) => `"${key}" = ${placeholder}`)
         .join(', ');
 
-    const query = `
-        UPDATE Platform
-        SET ${setClauses}
-        WHERE platform_id = $${valueIndex}
-        RETURNING *;
+    const query = `UPDATE Platform SET ${setClauses} WHERE platform_id = $${valueIndex} RETURNING *;
     `;
     values.push(platformId);
 
@@ -221,7 +211,7 @@ const assignTrainToPlatform = async (platformId, trainId) => {
 
     await trainService.getTrainById(trainId);
 
-    if (platform.status !== 'AVAILABLE') {
+    if (platform.status !== 'AVAILABLE' && platform.current_train_id === null) {
         throw new ApiError(409, `Platform ${platform.platform_number} (ID: ${platformId}) is not available. Current status: ${platform.status}.`);
     }
     if (platform.current_train_id !== null) {
