@@ -21,13 +21,20 @@ app.get('/api/v1/health', (req, res) => {
     });
 });
 
+// Station routes
 const stationRoutes = require('./routes/station.routes');
 app.use('/api/v1/stations', stationRoutes);
 
+// Train routes
+const trainRoutes = require('./routes/train.routes');
+app.use('/api/v1/trains', trainRoutes);
+
+// Gestione route non trovate (404)
 app.use((req, res, next) => {
     next(new ApiError(404, `The requested URL ${req.originalUrl} was not found on this server.`));
 });
 
+// Middleware per la gestione degli errori GLOBALI
 app.use(errorHandler);
 
 module.exports = app;
