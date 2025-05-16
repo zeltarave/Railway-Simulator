@@ -8,30 +8,41 @@ const {
     listStationsValidator 
 } = require('../validators/station.validator');
 
+const stationPlatformRouter = require('./stationPlatform.routes');
+const { stationIdParamValidator: stationIdForPlatformSubroutes } = require('../validators/platform.validator');
+
+
 const router = express.Router();
 
-// GET /api/v1/stations - Lista di tutte le stazioni (con paginazione, ordinamento, filtri)
+// GET /api/v1/stations
 router.get('/',
     listStationsValidator,
     handleValidationErrors,
     stationController.listStations
 );
 
-// POST /api/v1/stations - Crea una nuova stazione
+// POST /api/v1/stations
 router.post('/',
     createStationValidator,
     handleValidationErrors,
     stationController.addNewStation
 );
 
-// GET /api/v1/stations/:stationId - Dettagli di una stazione specifica
+// --- Routes per i binari di una stazione specifica ---
+router.use('/:stationId/platforms',
+    stationIdForPlatformSubroutes,
+    handleValidationErrors,
+    stationPlatformRouter
+);
+
+// GET /api/v1/stations/:stationId
 router.get('/:stationId',
-    stationIdValidator,
+    stationIdValidator, 
     handleValidationErrors,
     stationController.getStationDetails
 );
 
-// PUT /api/v1/stations/:stationId - Aggiorna una stazione esistente
+// PUT /api/v1/stations/:stationId
 router.put('/:stationId',
     stationIdValidator,
     updateStationValidator,
@@ -39,7 +50,7 @@ router.put('/:stationId',
     stationController.modifyStation
 );
 
-// DELETE /api/v1/stations/:stationId - Cancella una stazione
+// DELETE /api/v1/stations/:stationId
 router.delete('/:stationId',
     stationIdValidator,
     handleValidationErrors,
