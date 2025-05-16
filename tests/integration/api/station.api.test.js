@@ -7,7 +7,7 @@ const app = require('../../../src/app');
 const db = require('../../../src/config/db.config');
 const stationService = require('../../../src/services/station.service');
 
-// Funzione helper per pulire le tabelle del database di test
+// Funzione helper per pulire le tabelle del DB di test
 const cleanDatabase = async () => {
     try {
         await db.query('DELETE FROM TrainRoute');
