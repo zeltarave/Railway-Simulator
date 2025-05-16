@@ -86,11 +86,7 @@ const getTrainRouteByTrainId = async (trainId, { sortBy = TRAIN_ROUTE_DEFAULT_SO
     const upperOrder = typeof order === 'string' ? order.toUpperCase() : '';
     const sanitizedOrder = ['ASC', 'DESC'].includes(upperOrder) ? upperOrder : TRAIN_ROUTE_DEFAULT_ORDER;
 
-    const query = `
-        SELECT * FROM TrainRoute 
-        WHERE train_id = $1 
-        ORDER BY ${sanitizedSortBy} ${sanitizedOrder};
-    `;
+    const query = `SELECT * FROM TrainRoute WHERE train_id = $1 ORDER BY ${sanitizedSortBy} ${sanitizedOrder};`
     try {
         const { rows } = await db.query(query, [trainId]);
         return rows;
@@ -140,12 +136,7 @@ const updateTrainStop = async (routeStopId, updateData) => {
         .map(([key, placeholder]) => `"${key}" = ${placeholder}`)
         .join(', ');
 
-    const query = `
-        UPDATE TrainRoute
-        SET ${setClauses}
-        WHERE route_stop_id = $${valueIndex}
-        RETURNING *;
-    `;
+    const query = `UPDATE TrainRoute SET ${setClauses} WHERE route_stop_id = $${valueIndex} RETURNING *;`
     values.push(routeStopId);
 
     try {
