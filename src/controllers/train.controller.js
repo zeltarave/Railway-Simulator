@@ -1,5 +1,4 @@
 const trainService = require('../services/train.service');
-const ApiError = require('../utils/ApiError');
 
 /**
  * Recupera tutte le informazioni sui treni.

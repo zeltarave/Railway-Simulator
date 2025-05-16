@@ -1,5 +1,4 @@
 const trainRouteService = require('../services/trainRoute.service');
-const ApiError = require('../utils/ApiError');
 
 /**
  * Aggiunge una fermata al percorso di un treno.
