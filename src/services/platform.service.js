@@ -150,8 +150,7 @@ const updatePlatform = async (platformId, updateData) => {
         .map(([key, placeholder]) => `"${key}" = ${placeholder}`)
         .join(', ');
 
-    const query = `UPDATE Platform SET ${setClauses} WHERE platform_id = $${valueIndex} RETURNING *;
-    `;
+    const query = `UPDATE Platform SET ${setClauses} WHERE platform_id = $${valueIndex} RETURNING *;`;
     values.push(platformId);
 
     try {
