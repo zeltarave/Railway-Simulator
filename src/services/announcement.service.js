@@ -179,50 +179,44 @@ const updateAnnouncement = async (announcementId, updateData) => {
         'station_id', 'message_content_it', 'message_type',
         'is_active', 'valid_from', 'valid_until'
     ];
-    const updates = {};
-    const values = [];
-    let valueIndex = 1;
+    const setParts = [];
+    const valuesForQuery = [];
+    let placeholderIndex = 1;
 
     for (const key of allowedUpdates) {
         if (updateData[key] !== undefined) {
+            let valueToSet = updateData[key];
             if (key === 'message_type') {
-                const upperMsgType = String(updateData[key]).toUpperCase();
+                const upperMsgType = String(valueToSet).toUpperCase();
                 if (!ALLOWED_ANNOUNCEMENT_TYPES.includes(upperMsgType)) {
-                    throw new ApiError(400, `Invalid message_type: ${updateData[key]}. Allowed types are: ${ALLOWED_ANNOUNCEMENT_TYPES.join(', ')}`);
+                    throw new ApiError(400, `Invalid message_type: ${valueToSet}. Allowed types are: ${ALLOWED_ANNOUNCEMENT_TYPES.join(', ')}`);
                 }
-                updates[key] = `$${valueIndex++}`;
-                values.push(upperMsgType);
-            } else if (key === 'station_id' && updateData[key] !== null) {
-                await stationService.getStationById(updateData[key]);
-                updates[key] = `$${valueIndex++}`;
-                values.push(updateData[key]);
+                valueToSet = upperMsgType;
+            } else if (key === 'station_id' && valueToSet !== null) {
+                await stationService.getStationById(valueToSet);
             }
-             else if (key === 'station_id' && updateData[key] === null) {
-                updates[key] = `$${valueIndex++}`;
-                values.push(null);
-            }
-            else {
-                updates[key] = `$${valueIndex++}`;
-                values.push(updateData[key]);
-            }
+            
+            setParts.push(`"${key}" = $${placeholderIndex++}`);
+            valuesForQuery.push(valueToSet);
         }
     }
 
-    if (Object.keys(updates).length === 0) {
+    if (setParts.length === 0) {
         throw new ApiError(400, 'No valid fields provided for update.');
     }
 
-    const setClauses = Object.entries(updates)
-        .map(([key, placeholder]) => `"${key}" = ${placeholder}`)
-        .join(', ');
+    const setClauseString = setParts.join(', ');
+    valuesForQuery.push(announcementId);
 
-    const query = `UPDATE Announcement SET ${setClauses} WHERE announcement_id = ${valueIndex} RETURNING *;`;
-    values.push(announcementId);
-    console.log(values);
-    console.log(query);
+    const query = `
+        UPDATE Announcement
+        SET ${setClauseString}
+        WHERE announcement_id = $${placeholderIndex} 
+        RETURNING *;
+    `;
 
     try {
-        const { rows, rowCount } = await db.query(query, values);
+        const { rows, rowCount } = await db.query(query, valuesForQuery);
         if (rowCount === 0) {
             throw new ApiError(404, `Announcement with ID ${announcementId} not found for update, or no effective changes made.`);
         }
