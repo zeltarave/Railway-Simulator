@@ -8,9 +8,7 @@ jest.mock('../../../src/config/db.config', () => ({
     pool: { end: jest.fn() }
 }));
 
-const UNIQUE_VIOLATION_PSQL_CODE = '23505'; // PostgreSQL error code for unique_violation
-const DEFAULT_SORT_BY = 'name'; // Default sort column
-const DEFAULT_ORDER = 'ASC'; // Default sort order
+const { UNIQUE_VIOLATION_PSQL_CODE, STATION_DEFAULT_SORT_BY, STATION_DEFAULT_ORDER } = require('../../../src/utils/constants');
 
 describe('Station Service - Unit Tests', () => {
     afterEach(() => {
@@ -35,7 +33,7 @@ describe('Station Service - Unit Tests', () => {
 
             expect(result.stations).toEqual(mockStations);
             expect(result.totalStations).toBe(2);
-            expect(db.query.mock.calls[0][0]).toContain(`ORDER BY ${DEFAULT_SORT_BY} ${DEFAULT_ORDER}`);
+            expect(db.query.mock.calls[0][0]).toContain(`ORDER BY ${STATION_DEFAULT_SORT_BY} ${STATION_DEFAULT_ORDER}`);
             expect(db.query.mock.calls[0][1]).toEqual([10, 0]);
             expect(db.query.mock.calls[1][0]).toBe('SELECT COUNT(*) FROM Station');
         });
@@ -59,7 +57,7 @@ describe('Station Service - Unit Tests', () => {
                 .mockResolvedValueOnce(mockEmptyCountResult);
 
             await stationService.getAllStations(options);
-            expect(db.query.mock.calls[0][0]).toContain(`ORDER BY ${DEFAULT_SORT_BY} ${options.order.toUpperCase()}`);
+            expect(db.query.mock.calls[0][0]).toContain(`ORDER BY ${STATION_DEFAULT_SORT_BY} ${options.order.toUpperCase()}`);
         });
 
         it('should use default order if provided order is invalid or not in whitelist', async () => {
@@ -69,7 +67,7 @@ describe('Station Service - Unit Tests', () => {
                 .mockResolvedValueOnce(mockEmptyCountResult);
 
             await stationService.getAllStations(options);
-            expect(db.query.mock.calls[0][0]).toContain(`ORDER BY ${options.sortBy} ${DEFAULT_ORDER}`);
+            expect(db.query.mock.calls[0][0]).toContain(`ORDER BY ${options.sortBy} ${STATION_DEFAULT_ORDER}`);
         });
         
         it('should correctly handle case-insensitivity for valid order parameters (e.g., "desc" becomes "DESC")', async () => {
@@ -89,7 +87,7 @@ describe('Station Service - Unit Tests', () => {
                 .mockResolvedValueOnce(mockEmptyCountResult);
 
             await stationService.getAllStations(options);
-            expect(db.query.mock.calls[0][0]).toContain(`ORDER BY ${DEFAULT_SORT_BY} ${DEFAULT_ORDER}`);
+            expect(db.query.mock.calls[0][0]).toContain(`ORDER BY ${STATION_DEFAULT_SORT_BY} ${STATION_DEFAULT_ORDER}`);
         });
 
         it('should return an empty array and totalStations NaN if count query result is malformed', async () => {
@@ -161,7 +159,7 @@ describe('Station Service - Unit Tests', () => {
         it('should throw ApiError 409 if station name already exists (unique_violation)', async () => {
             const newStationData = { name: 'Existing Station', city: 'Any City', country_code: 'AC' };
             const dbError = new Error('duplicate key value violates unique constraint');
-            dbError.code = UNIQUE_VIOLATION_PSQL_CODE; // Codice errore PostgreSQL per unique_violation
+            dbError.code = UNIQUE_VIOLATION_PSQL_CODE;
             db.query.mockRejectedValueOnce(dbError);
 
             await expect(stationService.createStation(newStationData))

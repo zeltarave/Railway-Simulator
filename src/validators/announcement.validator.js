@@ -1,10 +1,6 @@
 const { body, param, query } = require('express-validator');
 
-const ANNOUNCEMENT_ALLOWED_SORT_COLUMNS = ['announcement_id', 'message_type', 'is_active', 'valid_from', 'valid_until', 'created_at', 'updated_at', 'station_id'];
-const ANNOUNCEMENT_DEFAULT_SORT_BY = 'created_at';
-const ANNOUNCEMENT_DEFAULT_ORDER = 'DESC';
-
-const ALLOWED_ANNOUNCEMENT_TYPES = ['INFO', 'WARNING', 'ALERT', 'UPDATE', 'CANCELLATION', 'SERVICE'];
+const { ANNOUNCEMENT_ALLOWED_TYPES, ANNOUNCEMENT_ALLOWED_SORT_COLUMNS, ANNOUNCEMENT_DEFAULT_SORT_BY, ANNOUNCEMENT_DEFAULT_ORDER } = require('../utils/constants');
 
 const announcementIdParamValidator = [
     param('announcementId')
@@ -25,7 +21,7 @@ const createAnnouncementValidator = [
         .optional()
         .trim()
         .toUpperCase()
-        .isIn(ALLOWED_ANNOUNCEMENT_TYPES).withMessage(`message_type must be one of: ${ALLOWED_ANNOUNCEMENT_TYPES.join(', ')}`),
+        .isIn(ANNOUNCEMENT_ALLOWED_TYPES).withMessage(`message_type must be one of: ${ANNOUNCEMENT_ALLOWED_TYPES.join(', ')}`),
     body('is_active')
         .optional()
         .isBoolean().withMessage('is_active must be a boolean value (true or false).')
@@ -65,7 +61,7 @@ const updateAnnouncementValidator = [
         .optional()
         .trim()
         .toUpperCase()
-        .isIn(ALLOWED_ANNOUNCEMENT_TYPES).withMessage(`message_type must be one of: ${ALLOWED_ANNOUNCEMENT_TYPES.join(', ')}`),
+        .isIn(ANNOUNCEMENT_ALLOWED_TYPES).withMessage(`message_type must be one of: ${ANNOUNCEMENT_ALLOWED_TYPES.join(', ')}`),
     body('is_active')
         .optional()
         .isBoolean().withMessage('is_active must be a boolean value.')
@@ -129,7 +125,7 @@ const listAnnouncementsValidator = [
         .optional()
         .trim()
         .toUpperCase()
-        .isIn(ALLOWED_ANNOUNCEMENT_TYPES).withMessage(`message_type filter must be one of: ${ALLOWED_ANNOUNCEMENT_TYPES.join(', ')}`),
+        .isIn(ANNOUNCEMENT_ALLOWED_TYPES).withMessage(`message_type filter must be one of: ${ANNOUNCEMENT_ALLOWED_TYPES.join(', ')}`),
     query('active_now')
         .optional()
         .isBoolean().withMessage('active_now filter must be a boolean (true or false).')

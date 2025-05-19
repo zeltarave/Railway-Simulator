@@ -4,7 +4,7 @@ const stationService = require('../../../src/services/station.service');
 const trainService = require('../../../src/services/train.service');
 const ApiError = require('../../../src/utils/ApiError');
 
-const ALLOWED_PLATFORM_STATUSES = ['AVAILABLE', 'OCCUPIED', 'MAINTENANCE', 'UNAVAILABLE', 'RESERVED'];
+const { UNIQUE_VIOLATION_PSQL_CODE, PLATFORM_ALLOWED_STATUSES } = require('../../../src/utils/constants');
 
 jest.mock('../../../src/config/db.config', () => ({
     query: jest.fn(),
@@ -61,7 +61,7 @@ describe('Platform Service - Unit Tests', () => {
         it('should throw ApiError 400 for invalid status value', async () => {
             const invalidData = { ...platformData, status: 'INVALID_STATUS' };
             await expect(platformService.createPlatform(invalidData))
-                .rejects.toThrow(new ApiError(400, `Invalid platform status: INVALID_STATUS. Allowed statuses are: ${ALLOWED_PLATFORM_STATUSES.join(', ')}`));
+                .rejects.toThrow(new ApiError(400, `Invalid platform status: INVALID_STATUS. Allowed statuses are: ${PLATFORM_ALLOWED_STATUSES.join(', ')}`));
             expect(stationService.getStationById).toHaveBeenCalledWith(stationId);
             expect(db.query).not.toHaveBeenCalled();
         });
@@ -75,7 +75,7 @@ describe('Platform Service - Unit Tests', () => {
 
         it('should throw ApiError 409 for unique constraint violation (platform_number)', async () => {
             const dbError = new Error('duplicate key value violates unique constraint "platform_station_id_platform_number_key"');
-            dbError.code = '23505';
+            dbError.code = UNIQUE_VIOLATION_PSQL_CODE;
             dbError.constraint = 'platform_station_id_platform_number_key';
             db.query.mockRejectedValueOnce(dbError);
 
@@ -225,7 +225,7 @@ describe('Platform Service - Unit Tests', () => {
             db.query.mockResolvedValueOnce({ rows: [existingPlatform], rowCount: 1 });
             const invalidStatusUpdate = { status: 'INVALID' };
             await expect(platformService.updatePlatform(platformId, invalidStatusUpdate))
-                .rejects.toThrow(new ApiError(400, `Invalid platform status: INVALID. Allowed statuses are: ${ALLOWED_PLATFORM_STATUSES.join(', ')}`));
+                .rejects.toThrow(new ApiError(400, `Invalid platform status: INVALID. Allowed statuses are: ${PLATFORM_ALLOWED_STATUSES.join(', ')}`));
         });
 
         it('should throw ApiError 400 if no valid fields are provided', async () => {
@@ -245,7 +245,7 @@ describe('Platform Service - Unit Tests', () => {
         it('should throw ApiError 409 for unique constraint violation on platform_number', async () => {
             db.query.mockResolvedValueOnce({ rows: [existingPlatform], rowCount: 1 });
             const dbError = new Error('duplicate key');
-            dbError.code = '23505';
+            dbError.code = UNIQUE_VIOLATION_PSQL_CODE;
             dbError.constraint = 'platform_station_id_platform_number_key';
             db.query.mockRejectedValueOnce(dbError);
             const conflictingUpdate = { platform_number: 'ConflictNum' };

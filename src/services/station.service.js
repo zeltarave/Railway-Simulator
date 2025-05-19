@@ -1,21 +1,19 @@
 const db = require('../config/db.config');
 const ApiError = require('../utils/ApiError');
 
-const ALLOWED_SORT_COLUMNS = ['station_id', 'name', 'city', 'country_code', 'created_at', 'updated_at'];
-const DEFAULT_SORT_BY = 'name';
-const DEFAULT_ORDER = 'ASC';
+const { STATION_ALLOWED_SORT_COLUMNS, STATION_DEFAULT_SORT_BY, STATION_DEFAULT_ORDER } = require('../utils/constants');
 
 /**
  * Recupera una lista di tutte le stazioni con paginazione e ordinamento.
  * @param {object} options - Opzioni per paginazione e ordinamento { limit, offset, sortBy, order }
  * @returns {Promise<object>} Oggetto contenente { stations, totalStations, limit, offset }.
  */
-const getAllStations = async ({ limit = 10, offset = 0, sortBy = DEFAULT_SORT_BY, order = DEFAULT_ORDER } = {}) => {
+const getAllStations = async ({ limit = 10, offset = 0, sortBy = STATION_DEFAULT_SORT_BY, order = STATION_DEFAULT_ORDER } = {}) => {
     try {
-        const sanitizedSortBy = ALLOWED_SORT_COLUMNS.includes(sortBy) ? sortBy : DEFAULT_SORT_BY;
+        const sanitizedSortBy = STATION_ALLOWED_SORT_COLUMNS.includes(sortBy) ? sortBy : STATION_DEFAULT_SORT_BY;
 
         const upperOrder = typeof order === 'string' ? order.toUpperCase() : '';
-        const sanitizedOrder = ['ASC', 'DESC'].includes(upperOrder) ? upperOrder : DEFAULT_ORDER;
+        const sanitizedOrder = ['ASC', 'DESC'].includes(upperOrder) ? upperOrder : STATION_DEFAULT_ORDER;
 
         const query = `SELECT station_id, name, city, country_code, created_at, updated_at FROM Station ORDER BY ${sanitizedSortBy} ${sanitizedOrder} LIMIT $1 OFFSET $2`;
         const countQuery = 'SELECT COUNT(*) FROM Station';

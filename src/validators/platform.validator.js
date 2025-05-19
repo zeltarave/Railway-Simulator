@@ -1,9 +1,7 @@
 const { body, param, query } = require('express-validator');
 
+const { PLATFORM_ALLOWED_SORT_COLUMNS, PLATFORM_ALLOWED_STATUSES, PLATFORM_DEFAULT_SORT_BY, PLATFORM_DEFAULT_ORDER } = require('../utils/constants');
 
-const PLATFORM_ALLOWED_SORT_COLUMNS = ['platform_id', 'platform_number', 'status', 'created_at', 'updated_at'];
-
-const ALLOWED_PLATFORM_STATUSES = ['AVAILABLE', 'OCCUPIED', 'MAINTENANCE', 'UNAVAILABLE', 'RESERVED'];
 const platformIdParamValidator = [
     param('platformId')
         .exists().withMessage('Platform ID parameter is required.')
@@ -26,7 +24,7 @@ const createPlatformValidator = [
         .optional()
         .trim()
         .toUpperCase()
-        .isIn(ALLOWED_PLATFORM_STATUSES).withMessage(`status must be one of: ${ALLOWED_PLATFORM_STATUSES.join(', ')}`),
+        .isIn(PLATFORM_ALLOWED_STATUSES).withMessage(`status must be one of: ${PLATFORM_ALLOWED_STATUSES.join(', ')}`),
 ];
 
 const updatePlatformValidator = [
@@ -40,7 +38,7 @@ const updatePlatformValidator = [
         .optional()
         .trim()
         .toUpperCase()
-        .isIn(ALLOWED_PLATFORM_STATUSES).withMessage(`status must be one of: ${ALLOWED_PLATFORM_STATUSES.join(', ')}`),
+        .isIn(PLATFORM_ALLOWED_STATUSES).withMessage(`status must be one of: ${PLATFORM_ALLOWED_STATUSES.join(', ')}`),
     body('current_train_id')
         .optional({ nullable: true })
         .isInt({ min: 1 }).withMessage('current_train_id, if provided, must be a positive integer.'),
@@ -80,7 +78,7 @@ const listPlatformsValidator = [
         .optional()
         .trim()
         .toUpperCase()
-        .isIn(ALLOWED_PLATFORM_STATUSES).withMessage(`Invalid status filter. Allowed values are: ${ALLOWED_PLATFORM_STATUSES.join(', ')}`),
+        .isIn(PLATFORM_ALLOWED_STATUSES).withMessage(`Invalid status filter. Allowed values are: ${PLATFORM_ALLOWED_STATUSES.join(', ')}`),
 ];
 
 const assignTrainValidator = [

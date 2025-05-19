@@ -5,6 +5,8 @@ const stationService = require('../../../src/services/station.service');
 const platformService = require('../../../src/services/platform.service');
 const ApiError = require('../../../src/utils/ApiError');
 
+const { FOREIGN_KEY_VIOLATION_PSQL_CODE, UNIQUE_VIOLATION_PSQL_CODE } = require('../../../src/utils/constants');
+
 jest.mock('../../../src/config/db.config', () => ({
     query: jest.fn(),
 }));
@@ -123,7 +125,7 @@ describe('TrainRoute Service - Unit Tests', () => {
 
         it('should throw ApiError 409 for unique constraint violation (sequence_number)', async () => {
             const dbError = new Error('duplicate key value violates unique constraint "trainroute_train_id_sequence_number_key"');
-            dbError.code = '23505';
+            dbError.code = UNIQUE_VIOLATION_PSQL_CODE;
             dbError.constraint = 'trainroute_train_id_sequence_number_key';
             db.query.mockRejectedValueOnce(dbError);
 
@@ -133,7 +135,7 @@ describe('TrainRoute Service - Unit Tests', () => {
 
         it('should throw ApiError 409 for unique constraint violation (train_id, station_id)', async () => {
             const dbError = new Error('duplicate key value violates unique constraint "trainroute_train_id_station_id_key"');
-            dbError.code = '23505';
+            dbError.code = UNIQUE_VIOLATION_PSQL_CODE;
             dbError.constraint = 'trainroute_train_id_station_id_key';
             db.query.mockRejectedValueOnce(dbError);
 
@@ -145,7 +147,7 @@ describe('TrainRoute Service - Unit Tests', () => {
         it('should throw ApiError 400 for foreign key violation on platform_id if platformService check somehow passed but DB fails', async () => {
             const stopDataWithPlatform = { ...baseStopData, platform_id: 5 };
             const dbError = new Error('insert or update on table "trainroute" violates foreign key constraint "trainroute_platform_id_fkey"');
-            dbError.code = '23503';
+            dbError.code = FOREIGN_KEY_VIOLATION_PSQL_CODE;
             dbError.constraint = 'trainroute_platform_id_fkey';
             db.query.mockRejectedValueOnce(dbError);
 
@@ -302,7 +304,7 @@ describe('TrainRoute Service - Unit Tests', () => {
         it('should throw ApiError 400 for invalid platform_id (foreign key violation) if platformService check passed but DB fails', async () => {
             const updateDataWithPlatform = { ...baseUpdateData, platform_id: 7 };
             const dbError = new Error('FK violation on platform_id');
-            dbError.code = '23503';
+            dbError.code = FOREIGN_KEY_VIOLATION_PSQL_CODE;
             dbError.constraint = 'trainroute_platform_id_fkey';
             db.query.mockRejectedValueOnce(dbError);
 

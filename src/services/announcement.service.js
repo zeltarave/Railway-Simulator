@@ -2,11 +2,7 @@ const db = require('../config/db.config');
 const ApiError = require('../utils/ApiError');
 const stationService = require('./station.service');
 
-const ANNOUNCEMENT_ALLOWED_SORT_COLUMNS = ['announcement_id', 'message_type', 'is_active', 'valid_from', 'valid_until', 'created_at', 'updated_at', 'station_id'];
-const ANNOUNCEMENT_DEFAULT_SORT_BY = 'created_at';
-const ANNOUNCEMENT_DEFAULT_ORDER = 'DESC';
-
-const ALLOWED_ANNOUNCEMENT_TYPES = ['INFO', 'WARNING', 'ALERT', 'UPDATE', 'CANCELLATION', 'SERVICE'];
+const { ANNOUNCEMENT_ALLOWED_SORT_COLUMNS, ANNOUNCEMENT_DEFAULT_SORT_BY, ANNOUNCEMENT_DEFAULT_ORDER, ANNOUNCEMENT_ALLOWED_TYPES } = require('../utils/constants');
 
 /**
  * Crea un nuovo annuncio.
@@ -35,8 +31,8 @@ const createAnnouncement = async (announcementData) => {
     }
 
     const upperMessageType = message_type.toUpperCase();
-    if (!ALLOWED_ANNOUNCEMENT_TYPES.includes(upperMessageType)) {
-        throw new ApiError(400, `Invalid message_type: ${message_type}. Allowed types are: ${ALLOWED_ANNOUNCEMENT_TYPES.join(', ')}`);
+    if (!ANNOUNCEMENT_ALLOWED_TYPES.includes(upperMessageType)) {
+        throw new ApiError(400, `Invalid message_type: ${message_type}. Allowed types are: ${ANNOUNCEMENT_ALLOWED_TYPES.join(', ')}`);
     }
 
     if (station_id !== null && station_id !== undefined) {
@@ -120,7 +116,7 @@ const getAllAnnouncements = async (options = {}) => {
     }
     if (message_type !== undefined) {
         const upperMsgType = message_type.toUpperCase();
-        if (ALLOWED_ANNOUNCEMENT_TYPES.includes(upperMsgType)) {
+        if (ANNOUNCEMENT_ALLOWED_TYPES.includes(upperMsgType)) {
             whereClauses.push(`message_type = $${paramIndex++}`);
             queryParams.push(upperMsgType);
         } else {
@@ -188,8 +184,8 @@ const updateAnnouncement = async (announcementId, updateData) => {
             let valueToSet = updateData[key];
             if (key === 'message_type') {
                 const upperMsgType = String(valueToSet).toUpperCase();
-                if (!ALLOWED_ANNOUNCEMENT_TYPES.includes(upperMsgType)) {
-                    throw new ApiError(400, `Invalid message_type: ${valueToSet}. Allowed types are: ${ALLOWED_ANNOUNCEMENT_TYPES.join(', ')}`);
+                if (!ANNOUNCEMENT_ALLOWED_TYPES.includes(upperMsgType)) {
+                    throw new ApiError(400, `Invalid message_type: ${valueToSet}. Allowed types are: ${ANNOUNCEMENT_ALLOWED_TYPES.join(', ')}`);
                 }
                 valueToSet = upperMsgType;
             } else if (key === 'station_id' && valueToSet !== null) {
@@ -208,12 +204,7 @@ const updateAnnouncement = async (announcementId, updateData) => {
     const setClauseString = setParts.join(', ');
     valuesForQuery.push(announcementId);
 
-    const query = `
-        UPDATE Announcement
-        SET ${setClauseString}
-        WHERE announcement_id = $${placeholderIndex} 
-        RETURNING *;
-    `;
+    const query = `UPDATE Announcement SET ${setClauseString} WHERE announcement_id = $${placeholderIndex} RETURNING *;`;
 
     try {
         const { rows, rowCount } = await db.query(query, valuesForQuery);

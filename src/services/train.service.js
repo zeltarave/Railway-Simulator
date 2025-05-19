@@ -1,9 +1,7 @@
 const db = require('../config/db.config');
 const ApiError = require('../utils/ApiError');
 
-const TRAIN_ALLOWED_SORT_COLUMNS = ['train_id', 'train_number', 'type', 'operator', 'created_at', 'updated_at'];
-const TRAIN_DEFAULT_SORT_BY = 'train_number';
-const TRAIN_DEFAULT_ORDER = 'ASC';
+const { TRAIN_ALLOWED_SORT_COLUMNS, TRAIN_DEFAULT_SORT_BY, TRAIN_DEFAULT_ORDER } = require('../utils/constants');
 
 /**
  * Recupera una lista di tutti i treni con paginazione e ordinamento.

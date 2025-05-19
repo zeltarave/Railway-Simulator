@@ -5,10 +5,7 @@ const stationService = require('./station.service');
 const { get } = require('../app');
 const platformService = require('./platform.service');
 
-const TRAIN_ROUTE_ALLOWED_SORT_COLUMNS = ['sequence_number', 'scheduled_arrival_time', 'scheduled_departure_time', 'status'];
-const TRAIN_ROUTE_DEFAULT_SORT_BY = 'sequence_number';
-const TRAIN_ROUTE_DEFAULT_ORDER = 'ASC';
-
+const { UNIQUE_VIOLATION_PSQL_CODE, FOREIGN_KEY_VIOLATION_PSQL_CODE, TRAIN_ROUTE_ALLOWED_SORT_COLUMNS, TRAIN_ROUTE_DEFAULT_SORT_BY, TRAIN_ROUTE_DEFAULT_ORDER } = require('../utils/constants');
 
 /**
  * Aggiunge una nuova fermata al percorso di un treno.
@@ -53,7 +50,7 @@ const addStopToTrainRoute = async (trainId, stopData) => {
         const { rows } = await db.query(query, values);
         return rows[0];
     } catch (error) {
-        if (error.code === '23505') {
+        if (error.code === UNIQUE_VIOLATION_PSQL_CODE) {
             if (error.constraint === 'trainroute_train_id_sequence_number_key') {
                 throw new ApiError(409, `Train route stop with train ID ${trainId} and sequence number ${sequence_number} already exists.`);
             }
@@ -62,7 +59,7 @@ const addStopToTrainRoute = async (trainId, stopData) => {
             }
             throw new ApiError(409, `A unique constraint violation occurred: ${error.detail || error.message}`);
         }
-        if (error.code === '23503') {
+        if (error.code === FOREIGN_KEY_VIOLATION_PSQL_CODE) {
              if (error.constraint && error.constraint.includes('platform_id')) {
                 throw new ApiError(400, `Invalid platform_id: ${platform_id}. Platform does not exist or is not valid.`);
             }
@@ -171,7 +168,7 @@ const updateTrainStop = async (routeStopId, updateData) => {
     } catch (error) {
         if (error instanceof ApiError) throw error;
 
-        if (error.code === '23503') {
+        if (error.code === FOREIGN_KEY_VIOLATION_PSQL_CODE) {
             if (error.constraint && error.constraint.includes('platform_id')) {
                 throw new ApiError(400, `Invalid platform_id: ${updateData.platform_id}. Platform does not exist or is not valid.`);
             }

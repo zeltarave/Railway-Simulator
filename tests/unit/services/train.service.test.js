@@ -6,8 +6,7 @@ jest.mock('../../../src/config/db.config', () => ({
     query: jest.fn(),
 }));
 
-const TRAIN_DEFAULT_SORT_BY = 'train_number';
-const TRAIN_DEFAULT_ORDER = 'ASC';
+const { UNIQUE_VIOLATION_PSQL_CODE, TRAIN_DEFAULT_SORT_BY, TRAIN_DEFAULT_ORDER } = require('../../../src/utils/constants');
 
 
 describe('Train Service - Unit Tests', () => {
@@ -33,7 +32,7 @@ describe('Train Service - Unit Tests', () => {
 
         it('should throw ApiError 409 if train_number already exists', async () => {
             const dbError = new Error('duplicate key value');
-            dbError.code = '23505';
+            dbError.code = UNIQUE_VIOLATION_PSQL_CODE;
             db.query.mockRejectedValueOnce(dbError);
 
             await expect(trainService.createTrain(trainData))
@@ -179,7 +178,7 @@ describe('Train Service - Unit Tests', () => {
 
         it('should throw ApiError 409 if updated train_number conflicts', async () => {
             const conflictError = new Error('duplicate key');
-            conflictError.code = '23505';
+            conflictError.code = UNIQUE_VIOLATION_PSQL_CODE;
 
             db.query.mockResolvedValueOnce({ rows: [existingTrain], rowCount: 1 });
             db.query.mockRejectedValueOnce(conflictError);

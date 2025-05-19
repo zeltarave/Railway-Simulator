@@ -3,11 +3,7 @@ const ApiError = require('../utils/ApiError');
 const stationService = require('./station.service');
 const trainService = require('./train.service');
 
-const PLATFORM_ALLOWED_SORT_COLUMNS = ['platform_id', 'platform_number', 'status', 'created_at', 'updated_at'];
-const PLATFORM_DEFAULT_SORT_BY = 'platform_number';
-const PLATFORM_DEFAULT_ORDER = 'ASC';
-
-const ALLOWED_PLATFORM_STATUSES = ['AVAILABLE', 'OCCUPIED', 'MAINTENANCE', 'UNAVAILABLE', 'RESERVED'];
+const { UNIQUE_VIOLATION_PSQL_CODE, FOREIGN_KEY_VIOLATION_PSQL_CODE, PLATFORM_ALLOWED_SORT_COLUMNS, PLATFORM_DEFAULT_SORT_BY, PLATFORM_DEFAULT_ORDER, PLATFORM_ALLOWED_STATUSES } = require('../utils/constants');
 
 
 /**
@@ -22,8 +18,8 @@ const ALLOWED_PLATFORM_STATUSES = ['AVAILABLE', 'OCCUPIED', 'MAINTENANCE', 'UNAV
 const createPlatform = async ({ station_id, platform_number, status = 'AVAILABLE' }) => {
     await stationService.getStationById(station_id);
 
-    if (!ALLOWED_PLATFORM_STATUSES.includes(status.toUpperCase())) {
-        throw new ApiError(400, `Invalid platform status: ${status}. Allowed statuses are: ${ALLOWED_PLATFORM_STATUSES.join(', ')}`);
+    if (!PLATFORM_ALLOWED_STATUSES.includes(status.toUpperCase())) {
+        throw new ApiError(400, `Invalid platform status: ${status}. Allowed statuses are: ${PLATFORM_ALLOWED_STATUSES.join(', ')}`);
     }
 
     const query = `
@@ -37,7 +33,7 @@ const createPlatform = async ({ station_id, platform_number, status = 'AVAILABLE
         const { rows } = await db.query(query, values);
         return rows[0];
     } catch (error) {
-        if (error.code === '23505') {
+        if (error.code === UNIQUE_VIOLATION_PSQL_CODE) {
             if (error.constraint === 'platform_station_id_platform_number_key') {
                 throw new ApiError(409, `Platform number "${platform_number}" already exists for station ID ${station_id}.`);
             }
@@ -125,8 +121,8 @@ const updatePlatform = async (platformId, updateData) => {
                 values.push(null);
             } else if (key === 'status' && updateData[key] !== undefined) {
                 const newStatus = String(updateData[key]).toUpperCase();
-                if (!ALLOWED_PLATFORM_STATUSES.includes(newStatus)) {
-                    throw new ApiError(400, `Invalid platform status: ${updateData[key]}. Allowed statuses are: ${ALLOWED_PLATFORM_STATUSES.join(', ')}`);
+                if (!PLATFORM_ALLOWED_STATUSES.includes(newStatus)) {
+                    throw new ApiError(400, `Invalid platform status: ${updateData[key]}. Allowed statuses are: ${PLATFORM_ALLOWED_STATUSES.join(', ')}`);
                 }
                 updates[key] = `$${valueIndex++}`;
                 values.push(newStatus);
@@ -162,13 +158,13 @@ const updatePlatform = async (platformId, updateData) => {
     } catch (error) {
         if (error instanceof ApiError) throw error;
 
-        if (error.code === '23505') {
+        if (error.code === UNIQUE_VIOLATION_PSQL_CODE) {
             if (error.constraint === 'platform_station_id_platform_number_key' && updates.platform_number) {
                  throw new ApiError(409, `Platform number "${updateData.platform_number}" already exists for station ID ${existingPlatform.station_id}.`);
             }
             throw new ApiError(409, `A unique constraint violation occurred: ${error.detail || error.message}`);
         }
-        if (error.code === '23503') {
+        if (error.code === FOREIGN_KEY_VIOLATION_PSQL_CODE) {
             if (error.constraint && error.constraint.includes('current_train_id')) {
                 throw new ApiError(400, `Invalid current_train_id: ${updateData.current_train_id}. Train does not exist.`);
             }

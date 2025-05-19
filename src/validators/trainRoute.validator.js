@@ -1,9 +1,6 @@
 const { body, param, query } = require('express-validator');
 
-const ALLOWED_TRAIN_ROUTE_STATUSES = [
-    'SCHEDULED', 'ON_TIME', 'DELAYED', 'CANCELLED',
-    'ARRIVED', 'DEPARTED', 'APPROACHING', 'BOARDING'
-];
+const { TRAIN_ROUTE_ALLOWED_STATUSES } = require('../utils/constants');
 
 const trainIdParamValidator = [
     param('trainId')
@@ -40,7 +37,7 @@ const addStopValidator = [
         .trim()
         .isString().withMessage('status must be a string.')
         .toUpperCase()
-        .isIn(ALLOWED_TRAIN_ROUTE_STATUSES).withMessage(`status must be one of: ${ALLOWED_TRAIN_ROUTE_STATUSES.join(', ')}`),
+        .isIn(TRAIN_ROUTE_ALLOWED_STATUSES).withMessage(`status must be one of: ${TRAIN_ROUTE_ALLOWED_STATUSES.join(', ')}`),
     body('notes')
         .optional({ nullable: true })
         .isString().withMessage('notes must be a string.')
@@ -73,7 +70,7 @@ const updateStopValidator = [
         .trim()
         .isString().withMessage('status must be a string.')
         .toUpperCase()
-        .isIn(ALLOWED_TRAIN_ROUTE_STATUSES).withMessage(`status must be one of: ${ALLOWED_TRAIN_ROUTE_STATUSES.join(', ')}`),
+        .isIn(TRAIN_ROUTE_ALLOWED_STATUSES).withMessage(`status must be one of: ${TRAIN_ROUTE_ALLOWED_STATUSES.join(', ')}`),
     body('delay_arrival_minutes')
         .optional({ nullable: true })
         .isInt({ min: 0 }).withMessage('delay_arrival_minutes must be a non-negative integer.'),
