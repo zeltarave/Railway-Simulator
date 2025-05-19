@@ -216,8 +216,10 @@ const updateAnnouncement = async (announcementId, updateData) => {
         .map(([key, placeholder]) => `"${key}" = ${placeholder}`)
         .join(', ');
 
-    const query = `UPDATE Announcement SET ${setClauses} WHERE announcement_id = $${valueIndex} RETURNING *;`;
+    const query = `UPDATE Announcement SET ${setClauses} WHERE announcement_id = ${valueIndex} RETURNING *;`;
     values.push(announcementId);
+    console.log(values);
+    console.log(query);
 
     try {
         const { rows, rowCount } = await db.query(query, values);
