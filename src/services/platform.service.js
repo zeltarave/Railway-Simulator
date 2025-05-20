@@ -206,11 +206,12 @@ const assignTrainToPlatform = async (platformId, trainId) => {
 
     await trainService.getTrainById(trainId);
 
-    if (platform.status !== 'AVAILABLE' && platform.current_train_id === null) {
-        throw new ApiError(409, `Platform ${platform.platform_number} (ID: ${platformId}) is not available. Current status: ${platform.status}.`);
-    }
     if (platform.current_train_id !== null) {
         throw new ApiError(409, `Platform ${platform.platform_number} (ID: ${platformId}) is already occupied by train ID ${platform.current_train_id}.`);
+    }
+    
+    if (platform.status !== 'AVAILABLE') {
+        throw new ApiError(409, `Platform ${platform.platform_number} (ID: ${platformId}) is not available. Current status: ${platform.status}.`);
     }
 
     const updateData = {
