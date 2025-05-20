@@ -1,5 +1,9 @@
 const announcementService = require('../services/announcement.service');
 
+/**
+ * Crea un nuovo annuncio.
+ * Richiesta: POST /api/v1/announcements
+ */
 const createNewAnnouncement = async (req, res, next) => {
     try {
         const announcementData = req.body;
@@ -13,6 +17,10 @@ const createNewAnnouncement = async (req, res, next) => {
     }
 };
 
+/**
+ * Elenca tutti gli annunci.
+ * Richiesta: GET /api/v1/announcements
+ */
 const listAnnouncements = async (req, res, next) => {
     try {
         const options = req.query;
@@ -26,6 +34,10 @@ const listAnnouncements = async (req, res, next) => {
     }
 };
 
+/**
+ * Ottiene i dettagli di un annuncio specifico.
+ * Richiesta: GET /api/v1/announcements/:announcementId
+ */
 const getAnnouncementDetails = async (req, res, next) => {
     try {
         const { announcementId } = req.params;
@@ -39,6 +51,10 @@ const getAnnouncementDetails = async (req, res, next) => {
     }
 };
 
+/**
+ * Aggiorna i dettagli di un annuncio specifico.
+ * Richiesta: PUT /api/v1/announcements/:announcementId
+ */
 const updateAnnouncementDetails = async (req, res, next) => {
     try {
         const { announcementId } = req.params;
@@ -54,6 +70,10 @@ const updateAnnouncementDetails = async (req, res, next) => {
     }
 };
 
+/**
+ * Rimuove un annuncio specifico.
+ * Richiesta: DELETE /api/v1/announcements/:announcementId
+ */
 const removeAnnouncement = async (req, res, next) => {
     try {
         const { announcementId } = req.params;

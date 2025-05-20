@@ -1,5 +1,9 @@
 const platformService = require('../services/platform.service');
 
+/**
+ * Crea un nuovo binario per una stazione.
+ * Richiesta: POST /api/v1/stations/:stationId/platforms
+ */
 const createNewPlatform = async (req, res, next) => {
     try {
         const { stationId } = req.params;
@@ -20,6 +24,10 @@ const createNewPlatform = async (req, res, next) => {
     }
 };
 
+/**
+ * Elenca tutti i binari di una stazione.
+ * Richiesta: GET /api/v1/stations/:stationId/platforms
+ */
 const listPlatformsForStation = async (req, res, next) => {
     try {
         const { stationId } = req.params;
@@ -52,6 +60,10 @@ const listPlatformsForStation = async (req, res, next) => {
     }
 };
 
+/**
+ * Ottiene i dettagli di un binario specifico.
+ * Richiesta: GET /api/v1/platforms/:platformId 
+ */
 const getPlatformDetails = async (req, res, next) => {
     try {
         const { platformId } = req.params;
@@ -65,6 +77,10 @@ const getPlatformDetails = async (req, res, next) => {
     }
 };
 
+/**
+ * Aggiorna i dettagli di un binario specifico.
+ * Richiesta: PUT /api/v1/platforms/:platformId
+ */
 const updatePlatformDetails = async (req, res, next) => {
     try {
         const { platformId } = req.params;
@@ -80,6 +96,10 @@ const updatePlatformDetails = async (req, res, next) => {
     }
 };
 
+/**
+ * Cancella un binario specifico.
+ * Richiesta: DELETE /api/v1/platforms/:platformId
+ */
 const removePlatform = async (req, res, next) => {
     try {
         const { platformId } = req.params;
@@ -90,6 +110,10 @@ const removePlatform = async (req, res, next) => {
     }
 };
 
+/**
+ * Assegna un treno a un binario.
+ * Richiesta: POST /api/v1/platforms/:platformId/assign-train
+ */
 const assignTrainToPlatformController = async (req, res, next) => {
     try {
         const { platformId } = req.params;
@@ -106,6 +130,10 @@ const assignTrainToPlatformController = async (req, res, next) => {
     }
 };
 
+/**
+ * Libera un binario.
+ * Richiesta: POST /api/v1/platforms/:platformId/release
+ */
 const releasePlatformController = async (req, res, next) => {
     try {
         const { platformId } = req.params;

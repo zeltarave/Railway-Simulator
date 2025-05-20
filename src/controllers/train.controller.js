@@ -1,6 +1,23 @@
 const trainService = require('../services/train.service');
 
 /**
+ * Crea un nuovo treno.
+ * Richiesta: POST /api/v1/trains
+ */
+const addNewTrain = async (req, res, next) => {
+    try {
+        const { train_number, type, operator } = req.body;
+        const newTrain = await trainService.createTrain({ train_number, type, operator });
+        res.status(201).json({
+            success: true,
+            train: newTrain,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
  * Recupera tutte le informazioni sui treni.
  * Richiesta: GET /api/v1/trains
  */
@@ -30,23 +47,6 @@ const getTrainDetails = async (req, res, next) => {
         res.status(200).json({
             success: true,
             train,
-        });
-    } catch (error) {
-        next(error);
-    }
-};
-
-/**
- * Crea un nuovo treno.
- * Richiesta: POST /api/v1/trains
- */
-const addNewTrain = async (req, res, next) => {
-    try {
-        const { train_number, type, operator } = req.body;
-        const newTrain = await trainService.createTrain({ train_number, type, operator });
-        res.status(201).json({
-            success: true,
-            train: newTrain,
         });
     } catch (error) {
         next(error);
