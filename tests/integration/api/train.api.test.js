@@ -44,7 +44,7 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
 
     describe('POST /api/v1/trains', () => {
         it('should create a new train with valid data and return 201', async () => {
-            const newTrain = { train_number: 'FR9550', type: 'Frecciarossa', operator: 'Trenitalia' };
+            const newTrain = { train_number: 'FR9550', type: 'Frecciarossa', operator: 'Trenitalia', last_position: 'A1' };
             const response = await request(app)
                 .post('/api/v1/trains')
                 .send(newTrain)
@@ -54,6 +54,8 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
             expect(response.body.train).toHaveProperty('train_id');
             expect(response.body.train.train_number).toBe(newTrain.train_number);
             expect(response.body.train.type).toBe(newTrain.type);
+            expect(response.body.train.operator).toBe(newTrain.operator);
+            expect(response.body.train.last_position).toBe(newTrain.last_position);
 
             const dbRes = await db.query('SELECT * FROM Train WHERE train_number = $1', [newTrain.train_number]);
             expect(dbRes.rowCount).toBe(1);
@@ -74,7 +76,7 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
         });
 
         it('should return 409 if train_number already exists', async () => {
-            const trainData = { train_number: 'IC605', type: 'Intercity', operator: 'Trenitalia' };
+            const trainData = { train_number: 'IC605', type: 'Intercity', operator: 'Trenitalia', last_position: 'B2' };
             await trainService.createTrain(trainData);
 
             const response = await request(app)

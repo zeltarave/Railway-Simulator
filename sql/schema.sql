@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS Train (
     train_number VARCHAR(50) NOT NULL UNIQUE,
     type VARCHAR(100),
     operator VARCHAR(100),
+    last_position VARCHAR(5),
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
@@ -209,10 +210,10 @@ BEGIN
 END $$;
 
 -- Treni di esempio
-INSERT INTO Train (train_number, type, operator) VALUES
-('FR 9650', 'Frecciarossa', 'Trenitalia'),
-('IC 605', 'Intercity', 'Trenitalia'),
-('REG 12345', 'Regionale', 'Trenitalia')
+INSERT INTO Train (train_number, type, operator, last_position) VALUES
+('FR 9650', 'Frecciarossa', 'Trenitalia', 'A1'),
+('IC 605', 'Intercity', 'Trenitalia', 'B2'),
+('REG 12345', 'Regionale', 'Trenitalia', 'C3')
 ON CONFLICT (train_number) DO NOTHING; -- Evita errore se il treno esiste già
 
 SELECT 'Schema created successfully with sample data!' AS status;

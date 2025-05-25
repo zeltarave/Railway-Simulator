@@ -6,8 +6,8 @@ const trainService = require('../services/train.service');
  */
 const addNewTrain = async (req, res, next) => {
     try {
-        const { train_number, type, operator } = req.body;
-        const newTrain = await trainService.createTrain({ train_number, type, operator });
+        const { train_number, type, operator, last_position } = req.body;
+        const newTrain = await trainService.createTrain({ train_number, type, operator, last_position });
         res.status(201).json({
             success: true,
             train: newTrain,

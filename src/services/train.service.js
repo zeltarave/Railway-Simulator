@@ -14,7 +14,7 @@ const getAllTrains = async ({ limit = 10, offset = 0, sortBy = TRAIN_DEFAULT_SOR
         const upperOrder = typeof order === 'string' ? order.toUpperCase() : '';
         const sanitizedOrder = ['ASC', 'DESC'].includes(upperOrder) ? upperOrder : TRAIN_DEFAULT_ORDER;
 
-        const query = `SELECT train_id, train_number, type, operator, created_at, updated_at 
+        const query = `SELECT train_id, train_number, type, operator, last_position, created_at, updated_at 
                            FROM Train 
                            ORDER BY ${sanitizedSortBy} ${sanitizedOrder} 
                            LIMIT $1 OFFSET $2`;
@@ -44,9 +44,9 @@ const getAllTrains = async ({ limit = 10, offset = 0, sortBy = TRAIN_DEFAULT_SOR
  * @returns {Promise<object>} Il treno creato.
  * @throws {ApiError} Se il numero del treno esiste già (409) o per altri errori DB (500).
  */
-const createTrain = async ({ train_number, type, operator }) => {
-    const query = 'INSERT INTO Train (train_number, type, operator) VALUES ($1, $2, $3) RETURNING *';
-    const values = [train_number, type, operator];
+const createTrain = async ({ train_number, type, operator, last_position }) => {
+    const query = 'INSERT INTO Train (train_number, type, operator, last_position) VALUES ($1, $2, $3, $4) RETURNING *';
+    const values = [train_number, type, operator, last_position];
     try {
         const { rows } = await db.query(query, values);
         return rows[0];
@@ -88,15 +88,16 @@ const getTrainById = async (trainId) => {
  * @returns {Promise<object>} Il treno aggiornato.
  * @throws {ApiError} Se il treno non viene trovato (404), se il numero del treno aggiornato esiste già (409), o per altri errori DB (500).
  */
-const updateTrain = async (trainId, { train_number, type, operator }) => {
+const updateTrain = async (trainId, { train_number, type, operator, last_position }) => {
     const existingTrain = await getTrainById(trainId);
 
     const newTrainNumber = train_number !== undefined ? train_number : existingTrain.train_number;
     const newType = type !== undefined ? type : existingTrain.type;
     const newOperator = operator !== undefined ? operator : existingTrain.operator;
+    const newLastPosition = last_position !== undefined ? last_position : existingTrain.last_position;
 
-    const query = 'UPDATE Train SET train_number = $1, type = $2, operator = $3 WHERE train_id = $4 RETURNING *';
-    const values = [newTrainNumber, newType, newOperator, trainId];
+    const query = 'UPDATE Train SET train_number = $1, type = $2, operator = $3, last_position = $4 WHERE train_id = $5 RETURNING *';
+    const values = [newTrainNumber, newType, newOperator, newLastPosition, trainId];
 
     try {
         const { rows } = await db.query(query, values);

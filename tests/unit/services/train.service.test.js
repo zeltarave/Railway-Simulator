@@ -15,7 +15,7 @@ describe('Train Service - Unit Tests', () => {
     });
 
     describe('createTrain', () => {
-        const trainData = { train_number: 'FR9550', type: 'Frecciarossa', operator: 'Trenitalia' };
+        const trainData = { train_number: 'FR9550', type: 'Frecciarossa', operator: 'Trenitalia', last_position: 'A1' };
         const mockCreatedTrain = { train_id: 1, ...trainData };
 
         it('should create and return a new train', async () => {
@@ -25,8 +25,8 @@ describe('Train Service - Unit Tests', () => {
 
             expect(result).toEqual(mockCreatedTrain);
             expect(db.query).toHaveBeenCalledWith(
-                'INSERT INTO Train (train_number, type, operator) VALUES ($1, $2, $3) RETURNING *',
-                [trainData.train_number, trainData.type, trainData.operator]
+                'INSERT INTO Train (train_number, type, operator, last_position) VALUES ($1, $2, $3, $4) RETURNING *',
+                [trainData.train_number, trainData.type, trainData.operator, trainData.last_position]
             );
         });
 
@@ -50,7 +50,7 @@ describe('Train Service - Unit Tests', () => {
 
     describe('getTrainById', () => {
         const trainId = 1;
-        const mockTrain = { train_id: trainId, train_number: 'IC600', type: 'Intercity', operator: 'Trenitalia' };
+        const mockTrain = { train_id: trainId, train_number: 'IC600', type: 'Intercity', operator: 'Trenitalia', last_position: 'B2' };
 
         it('should return a train if found', async () => {
             db.query.mockResolvedValueOnce({ rows: [mockTrain], rowCount: 1 });
@@ -79,8 +79,8 @@ describe('Train Service - Unit Tests', () => {
     describe('getAllTrains', () => {
         it('should return trains and total count with default options', async () => {
             const mockTrains = [
-                { train_id: 1, train_number: 'T1', type: 'Reg', operator: 'OpA' },
-                { train_id: 2, train_number: 'T2', type: 'IC', operator: 'OpB' },
+                { train_id: 1, train_number: 'T1', type: 'Reg', operator: 'OpA', last_position: 'A1' },
+                { train_id: 2, train_number: 'T2', type: 'IC', operator: 'OpB', last_position: 'B2' },
             ];
             db.query
                 .mockResolvedValueOnce({ rows: mockTrains, rowCount: 2 })
@@ -146,8 +146,8 @@ describe('Train Service - Unit Tests', () => {
 
     describe('updateTrain', () => {
         const trainId = 1;
-        const existingTrain = { train_id: trainId, train_number: 'FR9000', type: 'Frecciarossa', operator: 'Trenitalia' };
-        const updateData = { train_number: 'FR9001', type: 'Frecciarossa Super' };
+        const existingTrain = { train_id: trainId, train_number: 'FR9000', type: 'Frecciarossa', operator: 'Trenitalia', last_position: 'A1' };
+        const updateData = { train_number: 'FR9001', type: 'Frecciarossa Super', last_position: 'A2' };
 
         it('should update and return the train if found', async () => {
             const expectedUpdatedTrain = { ...existingTrain, ...updateData };
@@ -159,11 +159,12 @@ describe('Train Service - Unit Tests', () => {
             expect(result).toEqual(expectedUpdatedTrain);
             expect(db.query).toHaveBeenCalledTimes(2);
             expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM Train WHERE train_id = $1');
-            expect(db.query.mock.calls[1][0]).toMatch('UPDATE Train SET train_number = \$1, type = \$2, operator = \$3 WHERE train_id = \$4 RETURNING \*');
+            expect(db.query.mock.calls[1][0]).toMatch('UPDATE Train SET train_number = \$1, type = \$2, operator = \$3, last_position = \$4 WHERE train_id = \$5 RETURNING \*');
             expect(db.query.mock.calls[1][1]).toEqual([
                 updateData.train_number,
                 updateData.type,
                 existingTrain.operator,
+                updateData.last_position,
                 trainId
             ]);
         });
@@ -210,6 +211,7 @@ describe('Train Service - Unit Tests', () => {
                 existingTrain.train_number,
                 partialUpdate.type,
                 existingTrain.operator,
+                existingTrain.last_position,
                 trainId
             ]);
         });
@@ -217,7 +219,7 @@ describe('Train Service - Unit Tests', () => {
 
     describe('deleteTrain', () => {
         const trainId = 1;
-        const existingTrain = { train_id: trainId, train_number: 'DEL123', type: 'Cargo', operator: 'Mercitalia' };
+        const existingTrain = { train_id: trainId, train_number: 'DEL123', type: 'Cargo', operator: 'Mercitalia', last_position: 'C1' };
 
         it('should return true if train is found and deleted successfully', async () => {
             db.query.mockResolvedValueOnce({ rows: [existingTrain], rowCount: 1 });

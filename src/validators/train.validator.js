@@ -22,6 +22,11 @@ const createTrainValidator = [
         .trim()
         .isString().withMessage('Train operator must be a string.')
         .isLength({ max: 100 }).withMessage('Train operator must be at most 100 characters.'),
+    body('last_position')
+        .optional({ checkFalsy: true })
+        .isString().withMessage('Last position must be a string.')
+        .isLength({ max: 5 }).withMessage('Last position must be at most 5 characters.')
+        .matches(/^[A-Z0-9]+$/).withMessage('Last position must consist of uppercase letters and numbers.'),
 ];
 
 const updateTrainValidator = [
@@ -41,6 +46,11 @@ const updateTrainValidator = [
         .trim()
         .isString().withMessage('Train operator must be a string.')
         .isLength({ max: 100 }).withMessage('Train operator must be at most 100 characters.'),
+    body('last_position')
+        .optional({ checkFalsy: true })
+        .isString().withMessage('Last position must be a string.')
+        .isLength({ max: 5 }).withMessage('Last position must be at most 5 characters.')
+        .matches(/^[A-Z0-9]+$/).withMessage('Last position must consist of uppercase letters and numbers.'),
 ];
 
 const listTrainsValidator = [
