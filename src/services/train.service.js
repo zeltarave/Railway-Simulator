@@ -14,7 +14,7 @@ const getAllTrains = async ({ limit = 10, offset = 0, sortBy = TRAIN_DEFAULT_SOR
         const upperOrder = typeof order === 'string' ? order.toUpperCase() : '';
         const sanitizedOrder = ['ASC', 'DESC'].includes(upperOrder) ? upperOrder : TRAIN_DEFAULT_ORDER;
 
-        const query = `SELECT train_id, train_number, type, operator, last_position, created_at, updated_at 
+        const query = `SELECT train_id, type, operator, last_position, created_at, updated_at 
                            FROM Train 
                            ORDER BY ${sanitizedSortBy} ${sanitizedOrder} 
                            LIMIT $1 OFFSET $2`;
@@ -24,7 +24,7 @@ const getAllTrains = async ({ limit = 10, offset = 0, sortBy = TRAIN_DEFAULT_SOR
         const trains = listQueryResult.rows;
 
         const countQueryResult = await db.query(countQuery);
-        let totalTrains ;
+        let totalTrains;
         if (countQueryResult.rows && countQueryResult.rows.length > 0 && countQueryResult.rows[0] && countQueryResult.rows[0].count !== undefined) {
             totalTrains = parseInt(countQueryResult.rows[0].count, 10);
         } else {
@@ -40,19 +40,20 @@ const getAllTrains = async ({ limit = 10, offset = 0, sortBy = TRAIN_DEFAULT_SOR
 
 /**
  * Crea un nuovo treno.
- * @param {object} trainData - Dati del treno { train_number, type, operator }
+ * @param {object} trainData - Dati del treno { train_id, type, operator }
  * @returns {Promise<object>} Il treno creato.
  * @throws {ApiError} Se il numero del treno esiste già (409) o per altri errori DB (500).
  */
-const createTrain = async ({ train_number, type, operator, last_position }) => {
-    const query = 'INSERT INTO Train (train_number, type, operator, last_position) VALUES ($1, $2, $3, $4) RETURNING *';
-    const values = [train_number, type, operator, last_position];
+const createTrain = async ({ train_id, type, operator, last_position }) => {
+    const query = 'INSERT INTO Train (train_id, type, operator, last_position) VALUES ($1, $2, $3, $4) RETURNING *';
+    const values = [train_id, type, operator, last_position];
+
     try {
         const { rows } = await db.query(query, values);
         return rows[0];
     } catch (error) {
         if (error.code === '23505') {
-            throw new ApiError(409, `Train with number "${train_number}" already exists.`);
+            throw new ApiError(409, `Train number "${train_id}" already exists.`);
         }
         console.error('Error in createTrain service:', error);
         throw new ApiError(500, 'Internal server error creating train.');
@@ -66,6 +67,7 @@ const createTrain = async ({ train_number, type, operator, last_position }) => {
  * @throws {ApiError} Se il treno non viene trovato (404).
  */
 const getTrainById = async (trainId) => {
+    console.log(trainId);
     const query = 'SELECT * FROM Train WHERE train_id = $1';
     try {
         const { rows, rowCount } = await db.query(query, [trainId]);
@@ -84,27 +86,26 @@ const getTrainById = async (trainId) => {
 /**
  * Aggiorna i dettagli di un treno esistente.
  * @param {number} trainId - L'ID del treno da aggiornare.
- * @param {object} updateData - Dati da aggiornare { train_number, type, operator }
+ * @param {object} updateData - Dati da aggiornare { train_id, type, operator }
  * @returns {Promise<object>} Il treno aggiornato.
  * @throws {ApiError} Se il treno non viene trovato (404), se il numero del treno aggiornato esiste già (409), o per altri errori DB (500).
  */
-const updateTrain = async (trainId, { train_number, type, operator, last_position }) => {
+const updateTrain = async (trainId, { train_id, type, operator, last_position }) => {
     const existingTrain = await getTrainById(trainId);
 
-    const newTrainNumber = train_number !== undefined ? train_number : existingTrain.train_number;
     const newType = type !== undefined ? type : existingTrain.type;
     const newOperator = operator !== undefined ? operator : existingTrain.operator;
     const newLastPosition = last_position !== undefined ? last_position : existingTrain.last_position;
 
-    const query = 'UPDATE Train SET train_number = $1, type = $2, operator = $3, last_position = $4 WHERE train_id = $5 RETURNING *';
-    const values = [newTrainNumber, newType, newOperator, newLastPosition, trainId];
+    const query = 'UPDATE Train SET type = $1, operator = $2, last_position = $3 WHERE train_id = $4 RETURNING *';
+    const values = [newType, newOperator, newLastPosition, trainId];
 
     try {
         const { rows } = await db.query(query, values);
         return rows[0];
     } catch (error) {
         if (error.code === '23505') {
-            throw new ApiError(409, `Train number "${newTrainNumber}" already exists.`);
+            throw new ApiError(409, `Train number "${train_id}" already exists.`);
         }
         console.error('Error in updateTrain service:', error);
         throw new ApiError(500, 'Internal server error updating train.');

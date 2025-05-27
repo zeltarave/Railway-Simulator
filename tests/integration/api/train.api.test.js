@@ -44,7 +44,7 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
 
     describe('POST /api/v1/trains', () => {
         it('should create a new train with valid data and return 201', async () => {
-            const newTrain = { train_number: 'FR9550', type: 'Frecciarossa', operator: 'Trenitalia', last_position: 'A1' };
+            const newTrain = { train_id: 'FR9550', type: 'Frecciarossa', operator: 'Trenitalia', last_position: 'A1' };
             const response = await request(app)
                 .post('/api/v1/trains')
                 .send(newTrain)
@@ -52,17 +52,17 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
 
             expect(response.body.success).toBe(true);
             expect(response.body.train).toHaveProperty('train_id');
-            expect(response.body.train.train_number).toBe(newTrain.train_number);
+            expect(response.body.train.train_id).toBe(newTrain.train_id);
             expect(response.body.train.type).toBe(newTrain.type);
             expect(response.body.train.operator).toBe(newTrain.operator);
             expect(response.body.train.last_position).toBe(newTrain.last_position);
 
-            const dbRes = await db.query('SELECT * FROM Train WHERE train_number = $1', [newTrain.train_number]);
+            const dbRes = await db.query('SELECT * FROM Train WHERE train_id = $1', [newTrain.train_id]);
             expect(dbRes.rowCount).toBe(1);
             expect(dbRes.rows[0].type).toBe(newTrain.type);
         });
 
-        it('should return 400 for missing required fields (e.g., train_number)', async () => {
+        it('should return 400 for missing required fields (e.g., train_id)', async () => {
             const invalidTrain = { type: 'Intercity' };
             const response = await request(app)
                 .post('/api/v1/trains')
@@ -72,11 +72,11 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
             expect(response.body.success).toBe(false);
             expect(response.body.message).toBe('Validation failed.');
             expect(response.body.errors).toBeInstanceOf(Array);
-            expect(response.body.errors.some(err => err.field === 'train_number' && err.message.includes('Train number is required'))).toBe(true);
+            expect(response.body.errors.some(err => err.field === 'train_id' && err.message.includes('Train ID is required'))).toBe(true);
         });
 
-        it('should return 409 if train_number already exists', async () => {
-            const trainData = { train_number: 'IC605', type: 'Intercity', operator: 'Trenitalia', last_position: 'B2' };
+        it('should return 409 if train_id already exists', async () => {
+            const trainData = { train_id: 'IC605', type: 'Intercity', operator: 'Trenitalia', last_position: 'B2' };
             await trainService.createTrain(trainData);
 
             const response = await request(app)
@@ -85,7 +85,7 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
                 .expect(409);
 
             expect(response.body.success).toBe(false);
-            expect(response.body.message).toContain(`Train with number "${trainData.train_number}" already exists.`);
+            expect(response.body.message).toContain(`Train number "${trainData.train_id}" already exists.`);
         });
     });
 
@@ -100,10 +100,10 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
             expect(response.body.totalTrains).toBe(0);
         });
 
-        it('should return a list of trains with default pagination and sorting (by train_number ASC)', async () => {
-            await trainService.createTrain({ train_number: 'REG2000', type: 'Regionale', operator: 'TI' });
-            await trainService.createTrain({ train_number: 'IC500', type: 'Intercity', operator: 'TI' });
-            await trainService.createTrain({ train_number: 'FR1000', type: 'Frecciarossa', operator: 'TI' });
+        it('should return a list of trains with default pagination and sorting (by train_id ASC)', async () => {
+            await trainService.createTrain({ train_id: 'REG2000', type: 'Regionale', operator: 'TI' });
+            await trainService.createTrain({ train_id: 'IC500', type: 'Intercity', operator: 'TI' });
+            await trainService.createTrain({ train_id: 'FR1000', type: 'Frecciarossa', operator: 'TI' });
 
             const response = await request(app)
                 .get('/api/v1/trains')
@@ -112,15 +112,15 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
             expect(response.body.success).toBe(true);
             expect(response.body.trains.length).toBe(3);
             expect(response.body.totalTrains).toBe(3);
-            expect(response.body.trains[0].train_number).toBe('FR1000');
-            expect(response.body.trains[1].train_number).toBe('IC500');
-            expect(response.body.trains[2].train_number).toBe('REG2000');
+            expect(response.body.trains[0].train_id).toBe('FR1000');
+            expect(response.body.trains[1].train_id).toBe('IC500');
+            expect(response.body.trains[2].train_id).toBe('REG2000');
         });
 
         it('should respect pagination (limit, offset) and sorting (sortBy, order) parameters', async () => {
-            await trainService.createTrain({ train_number: 'T03', type: 'TypeA', operator: 'OpZ' });
-            await trainService.createTrain({ train_number: 'T01', type: 'TypeB', operator: 'OpX' });
-            await trainService.createTrain({ train_number: 'T02', type: 'TypeC', operator: 'OpY' });
+            await trainService.createTrain({ train_id: 'T03', type: 'TypeA', operator: 'OpZ' });
+            await trainService.createTrain({ train_id: 'T01', type: 'TypeB', operator: 'OpX' });
+            await trainService.createTrain({ train_id: 'T02', type: 'TypeC', operator: 'OpY' });
 
             const response = await request(app)
                 .get('/api/v1/trains?limit=1&offset=1&sortBy=type&order=ASC')
@@ -128,26 +128,26 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
 
             expect(response.body.trains.length).toBe(1);
             expect(response.body.totalTrains).toBe(3);
-            expect(response.body.trains[0].train_number).toBe('T01');
+            expect(response.body.trains[0].train_id).toBe('T01');
         });
 
         it('should use default sorting if sortBy is invalid (service handles defaulting)', async () => {
-            await trainService.createTrain({ train_number: 'B100', type: 'Regionale' });
-            await trainService.createTrain({ train_number: 'A200', type: 'Intercity' });
+            await trainService.createTrain({ train_id: 'B100', type: 'Regionale' });
+            await trainService.createTrain({ train_id: 'A200', type: 'Intercity' });
 
             const response = await request(app)
                 .get('/api/v1/trains?sortBy=invalidColumn&order=ASC')
                 .expect(200);
 
-            expect(response.body.trains[0].train_number).toBe('A200');
-            expect(response.body.trains[1].train_number).toBe('B100');
+            expect(response.body.trains[0].train_id).toBe('A200');
+            expect(response.body.trains[1].train_id).toBe('B100');
         });
     });
 
     describe('GET /api/v1/trains/:trainId', () => {
         let testTrain;
         beforeEach(async () => {
-            testTrain = await trainService.createTrain({ train_number: 'ES900', type: 'Eurostar', operator: 'Trenitalia' });
+            testTrain = await trainService.createTrain({ train_id: 'ES900', type: 'Eurostar', operator: 'Trenitalia' });
         });
 
         it('should return train details for a valid ID', async () => {
@@ -156,7 +156,7 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
                 .expect(200);
 
             expect(response.body.success).toBe(true);
-            expect(response.body.train.train_number).toBe(testTrain.train_number);
+            expect(response.body.train.train_id).toBe(testTrain.train_id);
         });
 
         it('should return 404 if train ID does not exist', async () => {
@@ -170,42 +170,40 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
         });
 
         it('should return 400 for an invalid train ID format', async () => {
-            const invalidId = 'abc';
+            const invalidId = '384238490238490234';
             const response = await request(app)
                 .get(`/api/v1/trains/${invalidId}`)
                 .expect(400);
 
             expect(response.body.success).toBe(false);
             expect(response.body.message).toBe('Validation failed.');
-            expect(response.body.errors.some(err => err.field === 'trainId' && err.message.includes('must be a positive integer'))).toBe(true);
+            expect(response.body.errors.some(err => err.field === 'trainId' && err.message.includes('must be a string with a maximum length of 7 characters.'))).toBe(true);
         });
     });
 
     describe('PUT /api/v1/trains/:trainId', () => {
         let trainToUpdate;
         beforeEach(async () => {
-            trainToUpdate = await trainService.createTrain({ train_number: 'UPDT01', type: 'OldType', operator: 'OldOp' });
+            trainToUpdate = await trainService.createTrain({ train_id: 'UPD007', type: 'OldType', operator: 'OldOp' });
         });
 
         it('should update an existing train with valid data and return 200', async () => {
-            const updatePayload = { train_number: 'UPDT01-MOD', type: 'NewType' };
+            const updatePayload = { type: 'NewType' };
             const response = await request(app)
                 .put(`/api/v1/trains/${trainToUpdate.train_id}`)
                 .send(updatePayload)
                 .expect(200);
 
             expect(response.body.success).toBe(true);
-            expect(response.body.train.train_number).toBe(updatePayload.train_number);
             expect(response.body.train.type).toBe(updatePayload.type);
             expect(response.body.train.operator).toBe(trainToUpdate.operator);
 
             const dbRes = await db.query('SELECT * FROM Train WHERE train_id = $1', [trainToUpdate.train_id]);
-            expect(dbRes.rows[0].train_number).toBe(updatePayload.train_number);
         });
 
         it('should return 404 if train ID to update does not exist', async () => {
             const nonExistentId = 99999;
-            const updatePayload = { train_number: 'NO-UPDATE' };
+            const updatePayload = { type: 'NO-UPDATE' };
             const response = await request(app)
                 .put(`/api/v1/trains/${nonExistentId}`)
                 .send(updatePayload)
@@ -214,37 +212,24 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
             expect(response.body.success).toBe(false);
             expect(response.body.message).toBe('Train not found.');
         });
-
-        it('should return 400 for invalid update data (e.g., train_number empty if provided)', async () => {
-            const invalidUpdatePayload = { train_number: '' };
+        
+        it('should return 400 for invalid train ID format', async () => {
+            const invalidId = 'INVALID_ID';
+            const updatePayload = { type: 'NO-UPDATE' };
             const response = await request(app)
-                .put(`/api/v1/trains/${trainToUpdate.train_id}`)
-                .send(invalidUpdatePayload)
+                .put(`/api/v1/trains/${invalidId}`)
+                .send(updatePayload)
                 .expect(400);
-
             expect(response.body.success).toBe(false);
             expect(response.body.message).toBe('Validation failed.');
-            expect(response.body.errors.some(err => err.field === 'train_number' && err.message.includes('cannot be empty if provided'))).toBe(true);
-        });
-
-        it('should return 409 if updated train_number conflicts with another existing train', async () => {
-            const otherTrain = await trainService.createTrain({ train_number: 'CONFLICT01', type: 'ConflictType' });
-            const updatePayload = { train_number: otherTrain.train_number };
-
-            const response = await request(app)
-                .put(`/api/v1/trains/${trainToUpdate.train_id}`)
-                .send(updatePayload)
-                .expect(409);
-
-            expect(response.body.success).toBe(false);
-            expect(response.body.message).toContain(`Train number "${otherTrain.train_number}" already exists.`);
+            expect(response.body.errors.some(err => err.field === 'trainId' && err.message.includes('must be a string with a maximum length of 7 characters.'))).toBe(true);
         });
     });
-
+    
     describe('DELETE /api/v1/trains/:trainId', () => {
         let trainToDelete;
         beforeEach(async () => {
-            trainToDelete = await trainService.createTrain({ train_number: 'DEL007', type: 'ToDelete', operator: 'TestOp' });
+            trainToDelete = await trainService.createTrain({ train_id: 'DEL007', type: 'ToDelete', operator: 'TestOp' });
         });
 
         it('should delete an existing train and return 204', async () => {
@@ -266,15 +251,15 @@ describe('Trains API - Integration Tests (/api/v1/trains)', () => {
             expect(response.body.message).toBe('Train not found.');
         });
 
-        it('should return 400 for an invalid train ID format for delete', async () => {
-            const invalidId = 'xyz';
+        it('should return 400 for invalid train ID format', async () => {
+            const invalidId = 'INVALID_ID';
             const response = await request(app)
                 .delete(`/api/v1/trains/${invalidId}`)
                 .expect(400);
 
             expect(response.body.success).toBe(false);
             expect(response.body.message).toBe('Validation failed.');
-            expect(response.body.errors.some(err => err.field === 'trainId' && err.message.includes('must be a positive integer'))).toBe(true);
+            expect(response.body.errors.some(err => err.field === 'trainId' && err.message.includes('must be a string with a maximum length of 7 characters.'))).toBe(true);
         });
     });
 });

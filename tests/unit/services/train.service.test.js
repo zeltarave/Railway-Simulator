@@ -15,7 +15,7 @@ describe('Train Service - Unit Tests', () => {
     });
 
     describe('createTrain', () => {
-        const trainData = { train_number: 'FR9550', type: 'Frecciarossa', operator: 'Trenitalia', last_position: 'A1' };
+        const trainData = { train_id: 'FR9550', type: 'Frecciarossa', operator: 'Trenitalia', last_position: 'A1' };
         const mockCreatedTrain = { train_id: 1, ...trainData };
 
         it('should create and return a new train', async () => {
@@ -25,18 +25,18 @@ describe('Train Service - Unit Tests', () => {
 
             expect(result).toEqual(mockCreatedTrain);
             expect(db.query).toHaveBeenCalledWith(
-                'INSERT INTO Train (train_number, type, operator, last_position) VALUES ($1, $2, $3, $4) RETURNING *',
-                [trainData.train_number, trainData.type, trainData.operator, trainData.last_position]
+                'INSERT INTO Train (train_id, type, operator, last_position) VALUES ($1, $2, $3, $4) RETURNING *',
+                [trainData.train_id, trainData.type, trainData.operator, trainData.last_position]
             );
         });
 
-        it('should throw ApiError 409 if train_number already exists', async () => {
+        it('should throw ApiError 409 if train_id already exists', async () => {
             const dbError = new Error('duplicate key value');
             dbError.code = UNIQUE_VIOLATION_PSQL_CODE;
             db.query.mockRejectedValueOnce(dbError);
 
             await expect(trainService.createTrain(trainData))
-                .rejects.toThrow(new ApiError(409, `Train with number "${trainData.train_number}" already exists.`));
+                .rejects.toThrow(new ApiError(409, `Train number "${trainData.train_id}" already exists.`));
         });
 
         it('should throw ApiError 500 for other database errors', async () => {
@@ -50,7 +50,7 @@ describe('Train Service - Unit Tests', () => {
 
     describe('getTrainById', () => {
         const trainId = 1;
-        const mockTrain = { train_id: trainId, train_number: 'IC600', type: 'Intercity', operator: 'Trenitalia', last_position: 'B2' };
+        const mockTrain = { train_id: trainId, type: 'Intercity', operator: 'Trenitalia', last_position: 'B2' };
 
         it('should return a train if found', async () => {
             db.query.mockResolvedValueOnce({ rows: [mockTrain], rowCount: 1 });
@@ -79,8 +79,8 @@ describe('Train Service - Unit Tests', () => {
     describe('getAllTrains', () => {
         it('should return trains and total count with default options', async () => {
             const mockTrains = [
-                { train_id: 1, train_number: 'T1', type: 'Reg', operator: 'OpA', last_position: 'A1' },
-                { train_id: 2, train_number: 'T2', type: 'IC', operator: 'OpB', last_position: 'B2' },
+                { train_id: 1, type: 'Reg', operator: 'OpA', last_position: 'A1' },
+                { train_id: 2, type: 'IC', operator: 'OpB', last_position: 'B2' },
             ];
             db.query
                 .mockResolvedValueOnce({ rows: mockTrains, rowCount: 2 })
@@ -146,8 +146,8 @@ describe('Train Service - Unit Tests', () => {
 
     describe('updateTrain', () => {
         const trainId = 1;
-        const existingTrain = { train_id: trainId, train_number: 'FR9000', type: 'Frecciarossa', operator: 'Trenitalia', last_position: 'A1' };
-        const updateData = { train_number: 'FR9001', type: 'Frecciarossa Super', last_position: 'A2' };
+        const existingTrain = { train_id: trainId, type: 'Frecciarossa', operator: 'Trenitalia', last_position: 'A1' };
+        const updateData = { type: 'Frecciarossa Super', last_position: 'A2' };
 
         it('should update and return the train if found', async () => {
             const expectedUpdatedTrain = { ...existingTrain, ...updateData };
@@ -159,9 +159,8 @@ describe('Train Service - Unit Tests', () => {
             expect(result).toEqual(expectedUpdatedTrain);
             expect(db.query).toHaveBeenCalledTimes(2);
             expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM Train WHERE train_id = $1');
-            expect(db.query.mock.calls[1][0]).toMatch('UPDATE Train SET train_number = \$1, type = \$2, operator = \$3, last_position = \$4 WHERE train_id = \$5 RETURNING \*');
+            expect(db.query.mock.calls[1][0]).toMatch('UPDATE Train SET type = \$1, operator = \$2, last_position = \$3 WHERE train_id = \$4 RETURNING \*');
             expect(db.query.mock.calls[1][1]).toEqual([
-                updateData.train_number,
                 updateData.type,
                 existingTrain.operator,
                 updateData.last_position,
@@ -177,7 +176,7 @@ describe('Train Service - Unit Tests', () => {
             expect(db.query).toHaveBeenCalledTimes(1);
         });
 
-        it('should throw ApiError 409 if updated train_number conflicts', async () => {
+        it('should throw ApiError 409 if updated train_id conflicts', async () => {
             const conflictError = new Error('duplicate key');
             conflictError.code = UNIQUE_VIOLATION_PSQL_CODE;
 
@@ -185,7 +184,7 @@ describe('Train Service - Unit Tests', () => {
             db.query.mockRejectedValueOnce(conflictError);
 
             await expect(trainService.updateTrain(trainId, updateData))
-                .rejects.toThrow(new ApiError(409, `Train number "${updateData.train_number}" already exists.`));
+                .rejects.toThrow(new ApiError(409, `Train number "${updateData.train_id}" already exists.`));
             expect(db.query).toHaveBeenCalledTimes(2);
         });
 
@@ -208,7 +207,6 @@ describe('Train Service - Unit Tests', () => {
 
             await trainService.updateTrain(trainId, partialUpdate);
             expect(db.query.mock.calls[1][1]).toEqual([
-                existingTrain.train_number,
                 partialUpdate.type,
                 existingTrain.operator,
                 existingTrain.last_position,
@@ -219,7 +217,7 @@ describe('Train Service - Unit Tests', () => {
 
     describe('deleteTrain', () => {
         const trainId = 1;
-        const existingTrain = { train_id: trainId, train_number: 'DEL123', type: 'Cargo', operator: 'Mercitalia', last_position: 'C1' };
+        const existingTrain = { train_id: trainId, type: 'Cargo', operator: 'Mercitalia', last_position: 'C1' };
 
         it('should return true if train is found and deleted successfully', async () => {
             db.query.mockResolvedValueOnce({ rows: [existingTrain], rowCount: 1 });

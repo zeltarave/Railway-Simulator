@@ -40,7 +40,7 @@ describe('TrainRoute Service - Unit Tests', () => {
         const mockCreatedStopBase = { route_stop_id: 1, train_id: trainId, ...baseStopData };
 
         beforeEach(() => {
-            trainService.getTrainById.mockResolvedValue({ train_id: trainId, train_number: 'T1' });
+            trainService.getTrainById.mockResolvedValue({ train_id: trainId, });
             stationService.getStationById.mockResolvedValue({ station_id: baseStopData.station_id, name: 'S1' });
             platformService.getPlatformById.mockResolvedValue({ platform_id: 5, platform_number: '1A' });
         });

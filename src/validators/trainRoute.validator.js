@@ -4,8 +4,11 @@ const { TRAIN_ROUTE_ALLOWED_STATUSES } = require('../utils/constants');
 
 const trainIdParamValidator = [
     param('trainId')
-        .exists().withMessage('Train ID parameter is required.')
-        .isInt({ min: 1 }).withMessage('Train ID parameter must be a positive integer.'),
+        .trim()
+        .notEmpty().withMessage('Train ID is required.')
+        .isString().withMessage('Train ID must be a string.')
+        .isLength({ max: 7 }).withMessage('Train ID must be a string with a maximum length of 7 characters.')
+        .customSanitizer(value => value.toUpperCase())
 ];
 
 const routeStopIdParamValidator = [

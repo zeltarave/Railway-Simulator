@@ -61,8 +61,7 @@ END $$;
 
 -- Creazione della tabella Train
 CREATE TABLE IF NOT EXISTS Train (
-    train_id SERIAL PRIMARY KEY,
-    train_number VARCHAR(50) NOT NULL UNIQUE,
+    train_id VARCHAR(7) NOT NULL PRIMARY KEY,
     type VARCHAR(100),
     operator VARCHAR(100),
     last_position VARCHAR(5),
@@ -95,7 +94,7 @@ BEGIN
         WHERE table_name = 'platform' AND column_name = 'current_train_id'
     ) THEN
         ALTER TABLE Platform
-        ADD COLUMN current_train_id INTEGER REFERENCES Train(train_id) ON DELETE SET NULL;
+        ADD COLUMN current_train_id VARCHAR(7) REFERENCES Train(train_id) ON DELETE SET NULL;
     END IF;
 END $$;
 
@@ -110,7 +109,7 @@ END $$;
 -- Creazione della tabella TrainRoute
 CREATE TABLE IF NOT EXISTS TrainRoute (
     route_stop_id SERIAL PRIMARY KEY,
-    train_id INTEGER NOT NULL REFERENCES Train(train_id) ON DELETE CASCADE,
+    train_id VARCHAR(7) NOT NULL REFERENCES Train(train_id) ON DELETE CASCADE,
     station_id INTEGER NOT NULL REFERENCES Station(station_id) ON DELETE CASCADE,
     platform_id INTEGER REFERENCES Platform(platform_id) ON DELETE SET NULL,
     sequence_number INTEGER NOT NULL,
@@ -184,7 +183,7 @@ END $$;
 -- Indici per ottimizzare le query
 CREATE INDEX IF NOT EXISTS idx_trainroute_train_station ON TrainRoute(train_id, station_id);
 CREATE INDEX IF NOT EXISTS idx_platform_station_id ON Platform(station_id);
-CREATE INDEX IF NOT EXISTS idx_train_train_number ON Train(train_number);
+CREATE INDEX IF NOT EXISTS idx_train_train_id ON Train(train_id);
 CREATE INDEX IF NOT EXISTS idx_announcement_active_valid ON Announcement(is_active, valid_from, valid_until);
 
 INSERT INTO Station (name, city, country_code) VALUES
@@ -210,10 +209,10 @@ BEGIN
 END $$;
 
 -- Treni di esempio
-INSERT INTO Train (train_number, type, operator, last_position) VALUES
-('FR 9650', 'Frecciarossa', 'Trenitalia', 'A1'),
-('IC 605', 'Intercity', 'Trenitalia', 'B2'),
-('REG 12345', 'Regionale', 'Trenitalia', 'C3')
-ON CONFLICT (train_number) DO NOTHING; -- Evita errore se il treno esiste già
+INSERT INTO Train (train_id, type, operator, last_position) VALUES
+('FR9650', 'Frecciarossa', 'Trenitalia', 'A1'),
+('IC605', 'Intercity', 'Trenitalia', 'B2'),
+('REG456', 'Regionale', 'Trenitalia', 'C3')
+ON CONFLICT (train_id) DO NOTHING; -- Evita errore se il treno esiste già
 
 SELECT 'Schema created successfully with sample data!' AS status;

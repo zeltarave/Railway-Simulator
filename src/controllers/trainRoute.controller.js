@@ -9,7 +9,7 @@ const addTrainStop = async (req, res, next) => {
         const { trainId } = req.params;
         const stopData = req.body;
 
-        const newStop = await trainRouteService.addStopToTrainRoute(parseInt(trainId, 10), stopData);
+        const newStop = await trainRouteService.addStopToTrainRoute(trainId, stopData);
         res.status(201).json({
             success: true,
             stop: newStop,
@@ -29,10 +29,10 @@ const getTrainRoute = async (req, res, next) => {
         const { sortBy, order } = req.query;
         const options = { sortBy, order };
 
-        const routeStops = await trainRouteService.getTrainRouteByTrainId(parseInt(trainId, 10), options);
+        const routeStops = await trainRouteService.getTrainRouteByTrainId(trainId, options);
         res.status(200).json({
             success: true,
-            train_id: parseInt(trainId, 10),
+            train_id: trainId,
             route_stops: routeStops,
             count: routeStops.length,
         });

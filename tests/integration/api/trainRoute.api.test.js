@@ -47,7 +47,7 @@ describe('TrainRoutes API - Integration Tests', () => {
         await cleanDatabase();
         testStation1 = await stationService.createStation({ name: 'Milano Centrale Test', city: 'Milano', country_code: 'IT' });
         testStation2 = await stationService.createStation({ name: 'Roma Termini Test', city: 'Roma', country_code: 'IT' });
-        testTrain1 = await trainService.createTrain({ train_number: 'TRN001', type: 'Regionale', operator: 'TestItalia' });
+        testTrain1 = await trainService.createTrain({ train_id: 'TRN01', type: 'Regionale', operator: 'TestItalia' });
     });
 
     afterAll(async () => {
@@ -136,7 +136,7 @@ describe('TrainRoutes API - Integration Tests', () => {
         });
 
         it('should return an empty array if train exists but has no stops', async () => {
-            const newTrain = await trainService.createTrain({ train_number: 'EMPTYROUTE', type: 'Test' });
+            const newTrain = await trainService.createTrain({ train_id: 'TRN02', type: 'Test' });
             const response = await request(app)
                 .get(`/api/v1/trains/${newTrain.train_id}/route-stops`)
                 .expect(200);

@@ -41,7 +41,11 @@ const updatePlatformValidator = [
         .isIn(PLATFORM_ALLOWED_STATUSES).withMessage(`status must be one of: ${PLATFORM_ALLOWED_STATUSES.join(', ')}`),
     body('current_train_id')
         .optional({ nullable: true })
-        .isInt({ min: 1 }).withMessage('current_train_id, if provided, must be a positive integer.'),
+        .trim()
+        .notEmpty().withMessage('Train ID is required.')
+        .isString().withMessage('Train ID must be a string.')
+        .isLength({ max: 7 }).withMessage('Train ID must be a string with a maximum length of 7 characters.')
+        .customSanitizer(value => value.toUpperCase()),
     body().custom((value, { req }) => {
         const allowedFields = ['platform_number', 'status', 'current_train_id'];
         if (allowedFields.every(field => req.body[field] === undefined)) {
@@ -83,10 +87,12 @@ const listPlatformsValidator = [
 
 const assignTrainValidator = [
     body('train_id')
-        .exists().withMessage('train_id is required in the body.')
-        .isInt({ min: 1 }).withMessage('train_id must be a positive integer.'),
+        .trim()
+        .notEmpty().withMessage('Train ID is required.')
+        .isString().withMessage('Train ID must be a string.')
+        .isLength({ max: 7 }).withMessage('Train ID must be a string with a maximum length of 7 characters.')
+        .customSanitizer(value => value.toUpperCase())
 ];
-
 
 module.exports = {
     platformIdParamValidator,

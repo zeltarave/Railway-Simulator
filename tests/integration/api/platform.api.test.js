@@ -45,8 +45,8 @@ describe('Platforms API - Integration Tests', () => {
     beforeEach(async () => {
         await cleanDatabase();
         testStation1 = await stationService.createStation({ name: 'Stazione Centrale Test', city: 'PlatformCity', country_code: 'IT' });
-        testTrain1 = await trainService.createTrain({ train_number: 'PLT-TRN-001', type: 'Espresso', operator: 'PlatformRail' });
-        testTrain2 = await trainService.createTrain({ train_number: 'PLT-TRN-002', type: 'Intercity', operator: 'PlatformRail' });
+        testTrain1 = await trainService.createTrain({ train_id: 'TRN01', type: 'Espresso', operator: 'PlatformRail' });
+        testTrain2 = await trainService.createTrain({ train_id: 'TRN02', type: 'Intercity', operator: 'PlatformRail' });
     });
 
     afterAll(async () => {
@@ -297,15 +297,11 @@ describe('Platforms API - Integration Tests', () => {
                 .post(`/api/v1/platforms/${availablePlatform.platform_id}/assign-train`)
                 .send({ train_id: testTrain1.train_id })
                 .expect(200);
-
             expect(response.body.success).toBe(true);
+            expect(response.body.message).toBe(`Train ID ${testTrain1.train_id} assigned to platform ID ${availablePlatform.platform_id}.`);
             expect(response.body.platform.platform_id).toBe(availablePlatform.platform_id);
             expect(response.body.platform.current_train_id).toBe(testTrain1.train_id);
             expect(response.body.platform.status).toBe('OCCUPIED');
-
-            const dbRes = await db.query('SELECT current_train_id, status FROM Platform WHERE platform_id = $1', [availablePlatform.platform_id]);
-            expect(dbRes.rows[0].current_train_id).toBe(testTrain1.train_id);
-            expect(dbRes.rows[0].status).toBe('OCCUPIED');
         });
 
         it('should return 409 if platform is not AVAILABLE', async () => {

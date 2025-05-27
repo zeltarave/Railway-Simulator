@@ -35,7 +35,7 @@ const adminAssignTrainToPlatform = async (req, res, next) => {
         const { platformId } = req.params;
         const { train_id } = req.body;
 
-        const updatedPlatform = await platformService.assignTrainToPlatform(parseInt(platformId, 10), parseInt(train_id, 10));
+        const updatedPlatform = await platformService.assignTrainToPlatform(parseInt(platformId, 10), train_id);
         
         // TODO: Emettere un evento WebSocket per platformUpdate
         // es. webSocketService.emitPlatformUpdate(updatedPlatform);

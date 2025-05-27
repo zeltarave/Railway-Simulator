@@ -2,16 +2,18 @@ const { body, param, query } = require('express-validator');
 
 const trainIdValidator = [
     param('trainId')
-        .exists().withMessage('Train ID is required.')
-        .isInt({ min: 1 }).withMessage('Train ID must be a positive integer.'),
+        .trim()
+        .notEmpty().withMessage('Train ID is required.')
+        .isString().withMessage('Train ID must be a string.')
+        .isLength({ max: 7 }).withMessage('Train ID must be a string with a maximum length of 7 characters.')
+        .customSanitizer(value => value.toUpperCase())
 ];
 
 const createTrainValidator = [
-    body('train_number')
+    body('train_id')
         .trim()
-        .notEmpty().withMessage('Train number is required.')
-        .isString().withMessage('Train number must be a string.')
-        .isLength({ min: 1, max: 50 }).withMessage('Train number must be between 1 and 50 characters.'),
+        .notEmpty().withMessage('Train ID is required.')
+        .isString({max: 7}).withMessage('Train ID must be a string with a maximum length of 7 characters.'),
     body('type')
         .optional({ checkFalsy: true })
         .trim()
@@ -30,12 +32,6 @@ const createTrainValidator = [
 ];
 
 const updateTrainValidator = [
-    body('train_number')
-        .optional()
-        .trim()
-        .notEmpty().withMessage('Train number cannot be empty if provided.')
-        .isString().withMessage('Train number must be a string.')
-        .isLength({ min: 1, max: 50 }).withMessage('Train number must be between 1 and 50 characters.'),
     body('type')
         .optional({ checkFalsy: true })
         .trim()

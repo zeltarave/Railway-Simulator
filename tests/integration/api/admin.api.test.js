@@ -52,8 +52,8 @@ describe('Admin API - Integration Tests (/api/v1/admin)', () => {
         await cleanDatabase();
         testStation1 = await stationService.createStation({ name: 'Admin Stazione A', city: 'AdminCityA', country_code: 'IT' });
         testStation2 = await stationService.createStation({ name: 'Admin Stazione B', city: 'AdminCityB', country_code: 'IT' });
-        testTrain1 = await trainService.createTrain({ train_number: 'ADM-TRN-01', type: 'Regionale Veloce', operator: 'AdminRail' });
-        testTrain2 = await trainService.createTrain({ train_number: 'ADM-TRN-02', type: 'Intercity Notte', operator: 'AdminRail' });
+        testTrain1 = await trainService.createTrain({ train_id: 'TRN01', type: 'Regionale Veloce', operator: 'AdminRail' });
+        testTrain2 = await trainService.createTrain({ train_id: 'TRN02', type: 'Intercity Notte', operator: 'AdminRail' });
 
         testPlatform1 = await platformService.createPlatform({ station_id: testStation1.station_id, platform_number: '1', status: 'AVAILABLE' });
         testPlatform2 = await platformService.createPlatform({ station_id: testStation1.station_id, platform_number: '2', status: 'AVAILABLE' });
@@ -130,6 +130,7 @@ describe('Admin API - Integration Tests (/api/v1/admin)', () => {
     });
 
     describe('POST /api/v1/admin/platforms/:platformId/assign-train', () => {
+
         it('should assign a train to an available platform via admin route and return 200', async () => {
             const response = await request(app)
                 .post(`/api/v1/admin/platforms/${testPlatform1.platform_id}/assign-train`)

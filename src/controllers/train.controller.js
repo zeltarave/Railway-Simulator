@@ -6,8 +6,8 @@ const trainService = require('../services/train.service');
  */
 const addNewTrain = async (req, res, next) => {
     try {
-        const { train_number, type, operator, last_position } = req.body;
-        const newTrain = await trainService.createTrain({ train_number, type, operator, last_position });
+        const { train_id, type, operator, last_position } = req.body;
+        const newTrain = await trainService.createTrain({ train_id, type, operator, last_position });
         res.status(201).json({
             success: true,
             train: newTrain,
@@ -41,9 +41,10 @@ const listTrains = async (req, res, next) => {
  * Richiesta: GET /api/v1/trains/:trainId
  */
 const getTrainDetails = async (req, res, next) => {
+    console.log(`Retrieving details for train ID: ${req.params.trainId}`);
     try {
         const { trainId } = req.params;
-        const train = await trainService.getTrainById(parseInt(trainId, 10));
+        const train = await trainService.getTrainById(trainId);
         res.status(200).json({
             success: true,
             train,
@@ -62,7 +63,7 @@ const modifyTrain = async (req, res, next) => {
         const { trainId } = req.params;
         const updateData = req.body;
 
-        const updatedTrain = await trainService.updateTrain(parseInt(trainId, 10), updateData);
+        const updatedTrain = await trainService.updateTrain(trainId, updateData);
         res.status(200).json({
             success: true,
             train: updatedTrain,
@@ -79,7 +80,7 @@ const modifyTrain = async (req, res, next) => {
 const removeTrain = async (req, res, next) => {
     try {
         const { trainId } = req.params; 
-        await trainService.deleteTrain(parseInt(trainId, 10));
+        await trainService.deleteTrain(trainId);
         res.status(204).send();
     } catch (error) {
         next(error);

@@ -12,8 +12,8 @@ const STATION_ALLOWED_SORT_COLUMNS = ['station_id', 'name', 'city', 'country_cod
 const STATION_DEFAULT_SORT_BY = 'name';
 const STATION_DEFAULT_ORDER = 'ASC';
 
-const TRAIN_ALLOWED_SORT_COLUMNS = ['train_id', 'train_number', 'type', 'operator', 'created_at', 'updated_at'];
-const TRAIN_DEFAULT_SORT_BY = 'train_number';
+const TRAIN_ALLOWED_SORT_COLUMNS = ['train_id', 'type', 'operator', 'created_at', 'updated_at'];
+const TRAIN_DEFAULT_SORT_BY = 'train_id';
 const TRAIN_DEFAULT_ORDER = 'ASC';
 
 const TRAIN_ROUTE_ALLOWED_SORT_COLUMNS = ['sequence_number', 'scheduled_arrival_time', 'scheduled_departure_time', 'status'];

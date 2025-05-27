@@ -119,7 +119,7 @@ const assignTrainToPlatformController = async (req, res, next) => {
         const { platformId } = req.params;
         const { train_id } = req.body;
 
-        const updatedPlatform = await platformService.assignTrainToPlatform(parseInt(platformId, 10), parseInt(train_id, 10));
+        const updatedPlatform = await platformService.assignTrainToPlatform(parseInt(platformId, 10), train_id);
         res.status(200).json({
             success: true,
             message: `Train ID ${train_id} assigned to platform ID ${platformId}.`,
