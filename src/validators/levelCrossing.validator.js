@@ -2,7 +2,7 @@ const { body, param, query } = require('express-validator');
 const { 
     LC_ALLOWED_STATUSES, 
     LC_ALLOWED_SORT_COLUMNS 
-} = require('../services/levelCrossing.service');
+} = require('../utils/constants');
 
 const lcIdParamValidator = [
     param('lcId')
