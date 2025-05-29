@@ -41,6 +41,9 @@ app.use('/api/v1/platforms', platformRoutes);
 const announcementRoutes = require('./routes/announcement.routes');
 app.use('/api/v1/announcements', announcementRoutes); 
 
+// Level Crossing routes
+const levelCrossingRoutes = require('./routes/levelCrossing.routes');
+app.use('/api/v1/level-crossings', levelCrossingRoutes);
 
 // Gestione route non trovate (404)
 app.use((req, res, next) => {
