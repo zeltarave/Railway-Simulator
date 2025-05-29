@@ -205,17 +205,17 @@ CREATE TABLE IF NOT EXISTS LevelCrossing (
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
--- Trigger per updated_at sulla tabella LevelCrossings
+-- Trigger per updated_at sulla tabella LevelCrossing
 DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1
         FROM pg_trigger
-        WHERE tgname = 'set_timestamp_levelcrossings' AND
-              tgrelid = 'levelcrossings'::regclass
+        WHERE tgname = 'set_timestamp_levelcrossing' AND
+              tgrelid = 'levelcrossing'::regclass
     ) THEN
-        CREATE TRIGGER set_timestamp_levelcrossings
-        BEFORE UPDATE ON LevelCrossings
+        CREATE TRIGGER set_timestamp_levelcrossing
+        BEFORE UPDATE ON LevelCrossing
         FOR EACH ROW
         EXECUTE PROCEDURE trigger_set_timestamp();
     END IF;
@@ -227,8 +227,8 @@ CREATE INDEX IF NOT EXISTS idx_trainroute_train_station ON TrainRoute(train_id, 
 CREATE INDEX IF NOT EXISTS idx_platform_station_id ON Platform(station_id);
 CREATE INDEX IF NOT EXISTS idx_train_train_id ON Train(train_id);
 CREATE INDEX IF NOT EXISTS idx_announcement_active_valid ON Announcement(is_active, valid_from, valid_until);
-CREATE INDEX IF NOT EXISTS idx_levelcrossing_status ON LevelCrossings(current_status);
-CREATE INDEX IF NOT EXISTS idx_levelcrossing_name ON LevelCrossings(name);
+CREATE INDEX IF NOT EXISTS idx_levelcrossing_status ON LevelCrossing(current_status);
+CREATE INDEX IF NOT EXISTS idx_levelcrossing_name ON LevelCrossing(name);
 
 INSERT INTO Station (name, city, country_code) VALUES
 ('Bari Centrale', 'Bari', 'IT')
@@ -259,11 +259,11 @@ INSERT INTO Train (train_id, type, operator, last_position) VALUES
 ('REG456', 'Regionale', 'Trenitalia', 'C3')
 ON CONFLICT (train_id) DO NOTHING; -- Evita errore se il treno esiste già
 
-INSERT INTO LevelCrossings (name, description, current_status) VALUES
+INSERT INTO LevelCrossing (name, description, current_status) VALUES
 ('PL_KM10_LineaPrincipale', 'Passaggio a livello al chilometro 10 della linea principale', 'OPEN')
 ON CONFLICT (name) DO NOTHING;
 
-INSERT INTO LevelCrossings (name, description, current_status) VALUES
+INSERT INTO LevelCrossing (name, description, current_status) VALUES
 ('PL_StazioneMerci', 'Passaggio a livello ingresso area merci della stazione X', 'CLOSED')
 ON CONFLICT (name) DO NOTHING;
 
