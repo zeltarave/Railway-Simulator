@@ -187,15 +187,15 @@ BEGIN
         CREATE TYPE LEVEL_CROSSING_STATUS AS ENUM (
             'OPEN', 
             'CLOSED', 
-            'CLOSING', -- In fase di chiusura
-            'OPENING', -- In fase di apertura
-            'OUT_OF_ORDER' -- Guasto
+            'CLOSING',
+            'OPENING',
+            'OUT_OF_ORDER'
         );
     END IF;
 END $$;
 
--- Creazione della tabella LevelCrossings
-CREATE TABLE IF NOT EXISTS LevelCrossings (
+-- Creazione della tabella LevelCrossing
+CREATE TABLE IF NOT EXISTS LevelCrossing (
     level_crossing_id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL UNIQUE,
     description TEXT,
