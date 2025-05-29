@@ -10,8 +10,8 @@ const levelCrossingService = require('../../../src/services/levelCrossing.servic
 // Funzione helper per pulire le tabelle del DB di test
 const cleanDatabase = async () => {
     try {
-        await db.query('DELETE FROM LevelCrossings');
-        console.log('Test database (LevelCrossings table) cleaned.');
+        await db.query('DELETE FROM LevelCrossing');
+        console.log('Test database (LevelCrossing table) cleaned.');
     } catch (error) {
         console.error("Error cleaning database for LevelCrossing tests:", error.message);
         throw error;
@@ -24,10 +24,10 @@ describe('LevelCrossings API - Integration Tests (/api/v1/level-crossings)', () 
             throw new Error(`Running tests on a non-test database is forbidden! DB: ${process.env.DB_DATABASE}. Ensure DB_DATABASE in .env.test ends with '_test_db'.`);
         }
         try {
-            await db.query('SELECT 1 FROM LevelCrossings LIMIT 1');
+            await db.query('SELECT 1 FROM LevelCrossing LIMIT 1');
         } catch (e) {
-            console.error("ERROR: Test database or 'LevelCrossings' table not set up correctly.", e.message);
-            console.error("Please ensure your test database is created and the 'LevelCrossings' table exists (likely as 'levelcrossings').");
+            console.error("ERROR: Test database or 'LevelCrossing' table not set up correctly.", e.message);
+            console.error("Please ensure your test database is created and the 'LevelCrossing' table exists (likely as 'levelcrossing').");
             throw e;
         }
     });
@@ -57,7 +57,7 @@ describe('LevelCrossings API - Integration Tests (/api/v1/level-crossings)', () 
             expect(response.body.levelCrossing.name).toBe(newLcData.name);
             expect(response.body.levelCrossing.current_status).toBe(newLcData.current_status.toUpperCase());
 
-            const dbRes = await db.query('SELECT * FROM LevelCrossings WHERE name = $1', [newLcData.name]);
+            const dbRes = await db.query('SELECT * FROM LevelCrossing WHERE name = $1', [newLcData.name]);
             expect(dbRes.rowCount).toBe(1);
             expect(dbRes.rows[0].description).toBe(newLcData.description);
         });
@@ -207,7 +207,7 @@ describe('LevelCrossings API - Integration Tests (/api/v1/level-crossings)', () 
             expect(response.body.levelCrossing.current_status).toBe(updatePayload.current_status.toUpperCase());
             expect(response.body.levelCrossing.last_status_change_at).not.toBe(lcToUpdate.last_status_change_at);
 
-            const dbRes = await db.query('SELECT * FROM LevelCrossings WHERE level_crossing_id = $1', [lcToUpdate.level_crossing_id]);
+            const dbRes = await db.query('SELECT * FROM LevelCrossing WHERE level_crossing_id = $1', [lcToUpdate.level_crossing_id]);
             expect(dbRes.rows[0].name).toBe(updatePayload.name);
             expect(dbRes.rows[0].current_status).toBe(updatePayload.current_status.toUpperCase());
         });
@@ -259,7 +259,7 @@ describe('LevelCrossings API - Integration Tests (/api/v1/level-crossings)', () 
                 .delete(`/api/v1/level-crossings/${lcToDelete.level_crossing_id}`)
                 .expect(204);
 
-            const dbRes = await db.query('SELECT * FROM LevelCrossings WHERE level_crossing_id = $1', [lcToDelete.level_crossing_id]);
+            const dbRes = await db.query('SELECT * FROM LevelCrossing WHERE level_crossing_id = $1', [lcToDelete.level_crossing_id]);
             expect(dbRes.rowCount).toBe(0);
         });
 

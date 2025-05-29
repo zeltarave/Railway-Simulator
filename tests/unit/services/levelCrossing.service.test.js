@@ -26,7 +26,7 @@ describe('LevelCrossing Service - Unit Tests', () => {
             const result = await levelCrossingService.createLevelCrossing(lcData);
             expect(result).toEqual(mockCreatedLc);
             expect(db.query).toHaveBeenCalledWith(
-                expect.stringContaining('INSERT INTO LevelCrossings (name, description, current_status, last_status_change_at)'),
+                expect.stringContaining('INSERT INTO LevelCrossing (name, description, current_status, last_status_change_at)'),
                 [lcData.name, lcData.description, lcData.current_status.toUpperCase()]
             );
         });
@@ -37,7 +37,7 @@ describe('LevelCrossing Service - Unit Tests', () => {
             db.query.mockResolvedValueOnce({ rows: [expectedLc], rowCount: 1 });
             await levelCrossingService.createLevelCrossing(dataWithoutStatus);
             expect(db.query).toHaveBeenCalledWith(
-                expect.stringContaining('INSERT INTO LevelCrossings'),
+                expect.stringContaining('INSERT INTO LevelCrossing'),
                 [dataWithoutStatus.name, dataWithoutStatus.description, 'OPEN']
             );
         });
@@ -56,9 +56,9 @@ describe('LevelCrossing Service - Unit Tests', () => {
         });
 
         it('should throw ApiError 409 if level crossing name already exists', async () => {
-            const dbError = new Error('duplicate key value violates unique constraint "levelcrossings_name_key"');
+            const dbError = new Error('duplicate key value violates unique constraint "levelcrossing_name_key"');
             dbError.code = '23505';
-            dbError.constraint = 'levelcrossings_name_key';
+            dbError.constraint = 'levelcrossing_name_key';
             db.query.mockRejectedValueOnce(dbError);
             await expect(levelCrossingService.createLevelCrossing(lcData))
                 .rejects.toThrow(new ApiError(409, `Level crossing with name "${lcData.name}" already exists.`));
@@ -89,7 +89,7 @@ describe('LevelCrossing Service - Unit Tests', () => {
             db.query.mockResolvedValueOnce({ rows: [mockLc], rowCount: 1 });
             const result = await levelCrossingService.getLevelCrossingById(lcId);
             expect(result).toEqual(mockLc);
-            expect(db.query).toHaveBeenCalledWith('SELECT * FROM LevelCrossings WHERE level_crossing_id = $1', [lcId]);
+            expect(db.query).toHaveBeenCalledWith('SELECT * FROM LevelCrossing WHERE level_crossing_id = $1', [lcId]);
         });
 
         it('should throw ApiError 404 if level crossing not found', async () => {
@@ -122,7 +122,7 @@ describe('LevelCrossing Service - Unit Tests', () => {
             expect(result.totalLevelCrossings).toBe(2);
             expect(db.query.mock.calls[0][0]).toContain('ORDER BY "name" ASC');
             expect(db.query.mock.calls[0][1]).toEqual([10, 0]);
-            expect(db.query.mock.calls[1][0]).toBe('SELECT COUNT(*) FROM LevelCrossings ;');
+            expect(db.query.mock.calls[1][0]).toBe('SELECT COUNT(*) FROM LevelCrossing ;');
         });
 
         it('should filter by status', async () => {
@@ -170,10 +170,10 @@ describe('LevelCrossing Service - Unit Tests', () => {
             const result = await levelCrossingService.updateLevelCrossing(lcId, updateData);
             
             expect(result).toEqual(expectedReturn);
-            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM LevelCrossings WHERE level_crossing_id = $1'); 
+            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM LevelCrossing WHERE level_crossing_id = $1'); 
             
             const updateQueryCall = db.query.mock.calls[1];
-            expect(updateQueryCall[0]).toContain('UPDATE LevelCrossings SET');
+            expect(updateQueryCall[0]).toContain('UPDATE LevelCrossing SET');
             expect(updateQueryCall[0]).toContain('"last_status_change_at" = NOW()'); 
             expect(updateQueryCall[0]).toContain('"name" = $');
             expect(updateQueryCall[0]).toContain('"description" = $');
@@ -231,7 +231,7 @@ describe('LevelCrossing Service - Unit Tests', () => {
         it('should throw ApiError 409 for unique constraint violation on name during update', async () => {
             const dbError = new Error('duplicate key');
             dbError.code = '23505';
-            dbError.constraint = 'levelcrossings_name_key'; 
+            dbError.constraint = 'levelcrossing_name_key'; 
             db.query.mockRejectedValueOnce(dbError); 
             const conflictingUpdate = { name: 'NomeEsistente' };
 
@@ -259,9 +259,9 @@ describe('LevelCrossing Service - Unit Tests', () => {
             const result = await levelCrossingService.updateLevelCrossingStatus(lcId, newStatus);
             expect(result).toEqual(updatedLc);
             
-            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM LevelCrossings WHERE level_crossing_id = $1');
+            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM LevelCrossing WHERE level_crossing_id = $1');
             const updateQueryCall = db.query.mock.calls[1];
-            expect(updateQueryCall[0]).toContain('UPDATE LevelCrossings SET "last_status_change_at" = NOW(), "current_status" = $1');
+            expect(updateQueryCall[0]).toContain('UPDATE LevelCrossing SET "last_status_change_at" = NOW(), "current_status" = $1');
             expect(updateQueryCall[1]).toEqual([newStatus.toUpperCase(), lcId]);
         });
 
@@ -291,9 +291,9 @@ describe('LevelCrossing Service - Unit Tests', () => {
 
             expect(result).toBe(true);
             expect(db.query).toHaveBeenCalledTimes(2);
-            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM LevelCrossings WHERE level_crossing_id = $1');
+            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM LevelCrossing WHERE level_crossing_id = $1');
             expect(db.query.mock.calls[0][1]).toEqual([lcId]);
-            expect(db.query.mock.calls[1][0]).toBe('DELETE FROM LevelCrossings WHERE level_crossing_id = $1');
+            expect(db.query.mock.calls[1][0]).toBe('DELETE FROM LevelCrossing WHERE level_crossing_id = $1');
             expect(db.query.mock.calls[1][1]).toEqual([lcId]);
         });
 
@@ -304,7 +304,7 @@ describe('LevelCrossing Service - Unit Tests', () => {
                 .rejects.toThrow(new ApiError(404, `Level crossing with ID 999 not found.`));
             
             expect(db.query).toHaveBeenCalledTimes(1);
-            expect(db.query).toHaveBeenCalledWith('SELECT * FROM LevelCrossings WHERE level_crossing_id = $1', [999]);
+            expect(db.query).toHaveBeenCalledWith('SELECT * FROM LevelCrossing WHERE level_crossing_id = $1', [999]);
         });
 
         it('should return false if delete operation affects no rows (e.g., race condition after getLevelCrossingById found it)', async () => {

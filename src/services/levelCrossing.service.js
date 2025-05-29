@@ -23,7 +23,7 @@ const createLevelCrossing = async ({ name, description = null, current_status = 
     }
 
     const query = `
-        INSERT INTO LevelCrossings (name, description, current_status, last_status_change_at)
+        INSERT INTO LevelCrossing (name, description, current_status, last_status_change_at)
         VALUES ($1, $2, $3, NOW()) 
         RETURNING *;
     `;
@@ -47,7 +47,7 @@ const createLevelCrossing = async ({ name, description = null, current_status = 
  * @returns {Promise<object>} L'oggetto passaggio a livello.
  */
 const getLevelCrossingById = async (lcId) => {
-    const query = 'SELECT * FROM LevelCrossings WHERE level_crossing_id = $1';
+    const query = 'SELECT * FROM LevelCrossing WHERE level_crossing_id = $1';
     try {
         const { rows, rowCount } = await db.query(query, [lcId]);
         if (rowCount === 0) {
@@ -98,12 +98,12 @@ const getAllLevelCrossings = async (options = {}) => {
 
     const queryText = `
         SELECT level_crossing_id, name, description, current_status, last_status_change_at, created_at, updated_at
-        FROM LevelCrossings
+        FROM LevelCrossing
         ${whereString}
         ORDER BY "${sanitizedSortBy}" ${sanitizedOrder}
         LIMIT $${paramIndex++} OFFSET $${paramIndex++};
     `;
-    const countQueryText = `SELECT COUNT(*) FROM LevelCrossings ${whereString};`;
+    const countQueryText = `SELECT COUNT(*) FROM LevelCrossing ${whereString};`;
 
     const finalQueryParamsList = [...queryParams, limit, offset];
     const finalQueryParamsCount = [...queryParams];
@@ -165,7 +165,7 @@ const updateLevelCrossing = async (lcId, updateData) => {
     const setClauseString = setParts.join(', ');
     values.push(lcId);
 
-    const query = `UPDATE LevelCrossings SET ${setClauseString} WHERE level_crossing_id = $${placeholderIndex} RETURNING *;`;
+    const query = `UPDATE LevelCrossing SET ${setClauseString} WHERE level_crossing_id = $${placeholderIndex} RETURNING *;`;
 
     try {
         const { rows, rowCount } = await db.query(query, values);
@@ -214,7 +214,7 @@ const updateLevelCrossingStatus = async (lcId, newStatus) => {
 const deleteLevelCrossing = async (lcId) => {
     await getLevelCrossingById(lcId);
 
-    const query = 'DELETE FROM LevelCrossings WHERE level_crossing_id = $1';
+    const query = 'DELETE FROM LevelCrossing WHERE level_crossing_id = $1';
     try {
         const { rowCount } = await db.query(query, [lcId]);
         return rowCount > 0;
