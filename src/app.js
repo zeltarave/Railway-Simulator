@@ -41,9 +41,6 @@ app.use('/api/v1/platforms', platformRoutes);
 const announcementRoutes = require('./routes/announcement.routes');
 app.use('/api/v1/announcements', announcementRoutes); 
 
-// Admin routes
-const adminRoutes = require('./routes/admin.routes.js');
-app.use('/api/v1/admin', adminRoutes); 
 
 // Gestione route non trovate (404)
 app.use((req, res, next) => {
