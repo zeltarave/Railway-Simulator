@@ -165,12 +165,7 @@ const updateLevelCrossing = async (lcId, updateData) => {
     const setClauseString = setParts.join(', ');
     values.push(lcId);
 
-    const query = `
-        UPDATE LevelCrossings
-        SET ${setClauseString}
-        WHERE level_crossing_id = $${placeholderIndex}
-        RETURNING *;
-    `;
+    const query = `UPDATE LevelCrossings SET ${setClauseString} WHERE level_crossing_id = $${placeholderIndex} RETURNING *;`;
 
     try {
         const { rows, rowCount } = await db.query(query, values);
@@ -207,6 +202,25 @@ const updateLevelCrossingStatus = async (lcId, newStatus) => {
         return updatedLc;
     } catch (error) {
         throw error;
+    }
+};
+
+/**
+ * Cancella un passaggio a livello.
+ * @param {number} lcId - L'ID del passaggio a livello da cancellare.
+ * @returns {Promise<boolean>} True se il passaggio a livello è stato cancellato.
+ * @throws {ApiError} Se il passaggio a livello non viene trovato (404) o per altri errori DB (500).
+ */
+const deleteLevelCrossing = async (lcId) => {
+    await getLevelCrossingById(lcId);
+
+    const query = 'DELETE FROM LevelCrossings WHERE level_crossing_id = $1';
+    try {
+        const { rowCount } = await db.query(query, [lcId]);
+        return rowCount > 0;
+    } catch (error) {
+        console.error(`Error in deleteLevelCrossing for ID ${lcId}:`, error);
+        throw new ApiError(500, 'Internal server error deleting level crossing.');
     }
 };
 
