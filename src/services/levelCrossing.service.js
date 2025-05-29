@@ -230,5 +230,6 @@ module.exports = {
     getLevelCrossingById,
     getAllLevelCrossings,
     updateLevelCrossing, 
-    updateLevelCrossingStatus
+    updateLevelCrossingStatus,
+    deleteLevelCrossing
 };
