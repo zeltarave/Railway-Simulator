@@ -24,6 +24,12 @@ const TRAIN_ROUTE_ALLOWED_STATUSES = [
     'ARRIVED', 'DEPARTED', 'APPROACHING', 'BOARDING'
 ];
 
+const LC_ALLOWED_STATUSES = ['OPEN', 'CLOSED', 'CLOSING', 'OPENING', 'OUT_OF_ORDER'];
+const LC_ALLOWED_SORT_COLUMNS = ['level_crossing_id', 'name', 'current_status', 'last_status_change_at', 'created_at', 'updated_at'];
+const LC_DEFAULT_SORT_BY = 'name';
+const LC_DEFAULT_ORDER = 'ASC';
+
+
 const UNIQUE_VIOLATION_PSQL_CODE = '23505'; // PostgreSQL error code for unique_violation
 const FOREIGN_KEY_VIOLATION_PSQL_CODE = '23503'; // PostgreSQL error code for foreign_key_violation
 
@@ -46,6 +52,10 @@ module.exports = {
     TRAIN_ROUTE_DEFAULT_SORT_BY,
     TRAIN_ROUTE_DEFAULT_ORDER,
     TRAIN_ROUTE_ALLOWED_STATUSES,
+    LC_ALLOWED_STATUSES,
+    LC_ALLOWED_SORT_COLUMNS,
+    LC_DEFAULT_SORT_BY,
+    LC_DEFAULT_ORDER,
     UNIQUE_VIOLATION_PSQL_CODE,
     FOREIGN_KEY_VIOLATION_PSQL_CODE
 };

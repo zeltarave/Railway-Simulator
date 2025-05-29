@@ -180,11 +180,55 @@ BEGIN
     END IF;
 END $$;
 
+-- Tipo ENUM per lo stato del passaggio a livello
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'level_crossing_status') THEN
+        CREATE TYPE LEVEL_CROSSING_STATUS AS ENUM (
+            'OPEN', 
+            'CLOSED', 
+            'CLOSING', -- In fase di chiusura
+            'OPENING', -- In fase di apertura
+            'OUT_OF_ORDER' -- Guasto
+        );
+    END IF;
+END $$;
+
+-- Creazione della tabella LevelCrossings
+CREATE TABLE IF NOT EXISTS LevelCrossings (
+    level_crossing_id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL UNIQUE,
+    description TEXT,
+    current_status LEVEL_CROSSING_STATUS NOT NULL DEFAULT 'OPEN',
+    last_status_change_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Trigger per updated_at sulla tabella LevelCrossings
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger
+        WHERE tgname = 'set_timestamp_levelcrossings' AND
+              tgrelid = 'levelcrossings'::regclass
+    ) THEN
+        CREATE TRIGGER set_timestamp_levelcrossings
+        BEFORE UPDATE ON LevelCrossings
+        FOR EACH ROW
+        EXECUTE PROCEDURE trigger_set_timestamp();
+    END IF;
+END $$;
+
+
 -- Indici per ottimizzare le query
 CREATE INDEX IF NOT EXISTS idx_trainroute_train_station ON TrainRoute(train_id, station_id);
 CREATE INDEX IF NOT EXISTS idx_platform_station_id ON Platform(station_id);
 CREATE INDEX IF NOT EXISTS idx_train_train_id ON Train(train_id);
 CREATE INDEX IF NOT EXISTS idx_announcement_active_valid ON Announcement(is_active, valid_from, valid_until);
+CREATE INDEX IF NOT EXISTS idx_levelcrossing_status ON LevelCrossings(current_status);
+CREATE INDEX IF NOT EXISTS idx_levelcrossing_name ON LevelCrossings(name);
 
 INSERT INTO Station (name, city, country_code) VALUES
 ('Bari Centrale', 'Bari', 'IT')
@@ -214,5 +258,13 @@ INSERT INTO Train (train_id, type, operator, last_position) VALUES
 ('IC605', 'Intercity', 'Trenitalia', 'B2'),
 ('REG456', 'Regionale', 'Trenitalia', 'C3')
 ON CONFLICT (train_id) DO NOTHING; -- Evita errore se il treno esiste già
+
+INSERT INTO LevelCrossings (name, description, current_status) VALUES
+('PL_KM10_LineaPrincipale', 'Passaggio a livello al chilometro 10 della linea principale', 'OPEN')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO LevelCrossings (name, description, current_status) VALUES
+('PL_StazioneMerci', 'Passaggio a livello ingresso area merci della stazione X', 'CLOSED')
+ON CONFLICT (name) DO NOTHING;
 
 SELECT 'Schema created successfully with sample data!' AS status;
