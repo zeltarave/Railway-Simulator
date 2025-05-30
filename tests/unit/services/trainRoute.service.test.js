@@ -31,7 +31,8 @@ describe('TrainRoute Service - Unit Tests', () => {
     describe('addStopToTrainRoute', () => {
         const trainId = 1;
         const baseStopData = {
-            station_id: 10,
+            from_station_id: 10,
+            to_station_id: 20,
             sequence_number: 1,
             scheduled_departure_time: '2025-01-01T10:00:00Z',
             status: 'SCHEDULED',
@@ -41,7 +42,7 @@ describe('TrainRoute Service - Unit Tests', () => {
 
         beforeEach(() => {
             trainService.getTrainById.mockResolvedValue({ train_id: trainId, });
-            stationService.getStationById.mockResolvedValue({ station_id: baseStopData.station_id, name: 'S1' });
+            stationService.getStationById.mockResolvedValue({ from_station_id: baseStopData.from_station_id, to_station_id: baseStopData.to_station_id, name: 'S1' });
             platformService.getPlatformById.mockResolvedValue({ platform_id: 5, platform_number: '1A' });
         });
 
@@ -54,13 +55,14 @@ describe('TrainRoute Service - Unit Tests', () => {
 
             expect(result).toEqual(mockReturn);
             expect(trainService.getTrainById).toHaveBeenCalledWith(trainId);
-            expect(stationService.getStationById).toHaveBeenCalledWith(stopDataWithPlatform.station_id);
+            expect(stationService.getStationById).toHaveBeenCalledWith(stopDataWithPlatform.to_station_id);
             expect(platformService.getPlatformById).toHaveBeenCalledWith(stopDataWithPlatform.platform_id);
             expect(db.query).toHaveBeenCalledWith(
                 expect.stringContaining('INSERT INTO TrainRoute'),
                 [
                     trainId,
-                    stopDataWithPlatform.station_id,
+                    stopDataWithPlatform.from_station_id,
+                    stopDataWithPlatform.to_station_id,
                     stopDataWithPlatform.sequence_number,
                     stopDataWithPlatform.platform_id,
                     null,
@@ -140,7 +142,7 @@ describe('TrainRoute Service - Unit Tests', () => {
             db.query.mockRejectedValueOnce(dbError);
 
             await expect(trainRouteService.addStopToTrainRoute(trainId, baseStopData))
-                .rejects.toThrow(new ApiError(409, `Train ${trainId} already has a stop at station ID ${baseStopData.station_id}. If multiple stops are needed, sequence numbers must differ.`));
+                .rejects.toThrow(new ApiError(409, `Train ${trainId} already has a stop at station ID ${baseStopData.to_station_id}. If multiple stops are needed, sequence numbers must differ.`));
         });
 
 

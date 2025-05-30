@@ -110,7 +110,8 @@ END $$;
 CREATE TABLE IF NOT EXISTS TrainRoute (
     route_stop_id SERIAL PRIMARY KEY,
     train_id VARCHAR(7) NOT NULL REFERENCES Train(train_id) ON DELETE CASCADE,
-    station_id INTEGER NOT NULL REFERENCES Station(station_id) ON DELETE CASCADE,
+    from_station_id INTEGER NOT NULL REFERENCES Station(station_id) ON DELETE CASCADE,
+    to_station_id INTEGER NOT NULL REFERENCES Station(station_id) ON DELETE CASCADE,
     platform_id INTEGER REFERENCES Platform(platform_id) ON DELETE SET NULL,
     sequence_number INTEGER NOT NULL,
     scheduled_arrival_time TIMESTAMPTZ,
@@ -124,7 +125,8 @@ CREATE TABLE IF NOT EXISTS TrainRoute (
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (train_id, sequence_number),
-    UNIQUE (train_id, station_id) -- Un treno ferma solo una volta in una stazione per un dato percorso
+    UNIQUE (train_id, from_station_id), -- Un treno parte da una stazione solo una volta per un dato percorso
+    UNIQUE (train_id, to_station_id) -- Un treno ferma solo una volta in una stazione per un dato percorso
 );
 
 -- Trigger per TrainRoute
@@ -223,7 +225,7 @@ END $$;
 
 
 -- Indici per ottimizzare le query
-CREATE INDEX IF NOT EXISTS idx_trainroute_train_station ON TrainRoute(train_id, station_id);
+CREATE INDEX IF NOT EXISTS idx_trainroute_train_station ON TrainRoute(train_id, to_station_id);
 CREATE INDEX IF NOT EXISTS idx_platform_station_id ON Platform(station_id);
 CREATE INDEX IF NOT EXISTS idx_train_train_id ON Train(train_id);
 CREATE INDEX IF NOT EXISTS idx_announcement_active_valid ON Announcement(is_active, valid_from, valid_until);

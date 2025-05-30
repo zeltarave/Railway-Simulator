@@ -11,7 +11,8 @@ const { UNIQUE_VIOLATION_PSQL_CODE, FOREIGN_KEY_VIOLATION_PSQL_CODE, TRAIN_ROUTE
  * Aggiunge una nuova fermata al percorso di un treno.
  * @param {number} trainId - L'ID del treno a cui aggiungere la fermata.
  * @param {object} stopData - Dati della fermata.
- * @param {number} stopData.station_id - ID della stazione.
+ * @param {number} stopData.from_station_id - ID della stazione di partenza.
+ * @param {number} stopData.to_station_id - ID della stazione di arrivo.
  * @param {number} stopData.sequence_number - Numero progressivo della fermata nel percorso.
  * @param {string} [stopData.platform_id] - ID del binario (opzionale).
  * @param {string} [stopData.scheduled_arrival_time] - Orario di arrivo programmato (ISO 8601). Null per la prima fermata.
@@ -23,7 +24,8 @@ const { UNIQUE_VIOLATION_PSQL_CODE, FOREIGN_KEY_VIOLATION_PSQL_CODE, TRAIN_ROUTE
  */
 const addStopToTrainRoute = async (trainId, stopData) => {
     const {
-        station_id,
+        from_station_id,
+        to_station_id,
         sequence_number,
         platform_id = null,
         scheduled_arrival_time = null,
@@ -34,15 +36,16 @@ const addStopToTrainRoute = async (trainId, stopData) => {
 
     await trainService.getTrainById(trainId);
 
-    await stationService.getStationById(station_id);
+    await stationService.getStationById(from_station_id);
+    await stationService.getStationById(to_station_id);
 
     if (platform_id !== null && platform_id !== undefined) {
         await platformService.getPlatformById(platform_id);
     }
 
-    const query = 'INSERT INTO TrainRoute (train_id, station_id, sequence_number, platform_id, scheduled_arrival_time, scheduled_departure_time, status, notes) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;'
+    const query = 'INSERT INTO TrainRoute (train_id, from_station_id, to_station_id, sequence_number, platform_id, scheduled_arrival_time, scheduled_departure_time, status, notes) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *;'
     const values = [
-        trainId, station_id, sequence_number, platform_id,
+        trainId, from_station_id, to_station_id, sequence_number, platform_id,
         scheduled_arrival_time, scheduled_departure_time, status, notes
     ];
 
@@ -55,7 +58,7 @@ const addStopToTrainRoute = async (trainId, stopData) => {
                 throw new ApiError(409, `Train route stop with train ID ${trainId} and sequence number ${sequence_number} already exists.`);
             }
             if (error.constraint === 'trainroute_train_id_station_id_key') {
-                 throw new ApiError(409, `Train ${trainId} already has a stop at station ID ${station_id}. If multiple stops are needed, sequence numbers must differ.`);
+                 throw new ApiError(409, `Train ${trainId} already has a stop at station ID ${to_station_id}. If multiple stops are needed, sequence numbers must differ.`);
             }
             throw new ApiError(409, `A unique constraint violation occurred: ${error.detail || error.message}`);
         }

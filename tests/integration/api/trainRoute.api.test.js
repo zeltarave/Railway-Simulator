@@ -25,7 +25,7 @@ const cleanDatabase = async () => {
 };
 
 describe('TrainRoutes API - Integration Tests', () => {
-    let testStation1, testStation2;
+    let testStation1, testStation2, testStation3;
     let testTrain1;
 
     beforeAll(async () => {
@@ -47,6 +47,7 @@ describe('TrainRoutes API - Integration Tests', () => {
         await cleanDatabase();
         testStation1 = await stationService.createStation({ name: 'Milano Centrale Test', city: 'Milano', country_code: 'IT' });
         testStation2 = await stationService.createStation({ name: 'Roma Termini Test', city: 'Roma', country_code: 'IT' });
+        testStation3 = await stationService.createStation({ name: 'Firenze Santa Maria Novella Test', city: 'Firenze', country_code: 'IT' });
         testTrain1 = await trainService.createTrain({ train_id: 'TRN01', type: 'Regionale', operator: 'TestItalia' });
     });
 
@@ -57,7 +58,8 @@ describe('TrainRoutes API - Integration Tests', () => {
     describe('POST /api/v1/trains/:trainId/route-stops', () => {
         it('should add a new stop to a train route and return 201', async () => {
             const stopData = {
-                station_id: testStation1.station_id,
+                from_station_id: testStation1.station_id,
+                to_station_id: testStation2.station_id,
                 sequence_number: 1,
                 scheduled_departure_time: '2025-12-01T10:00:00Z',
                 status: 'SCHEDULED'
@@ -70,14 +72,15 @@ describe('TrainRoutes API - Integration Tests', () => {
             expect(response.body.success).toBe(true);
             expect(response.body.stop).toHaveProperty('route_stop_id');
             expect(response.body.stop.train_id).toBe(testTrain1.train_id);
-            expect(response.body.stop.station_id).toBe(stopData.station_id);
+            expect(response.body.stop.from_station_id).toBe(stopData.from_station_id);
+            expect(response.body.stop.to_station_id).toBe(stopData.to_station_id);
             expect(response.body.stop.sequence_number).toBe(stopData.sequence_number);
 
             const dbRes = await db.query('SELECT * FROM TrainRoute WHERE train_id = $1 AND sequence_number = $2', [testTrain1.train_id, stopData.sequence_number]);
             expect(dbRes.rowCount).toBe(1);
         });
 
-        it('should return 400 for invalid stop data (e.g., missing station_id)', async () => {
+        it('should return 400 for invalid stop data (e.g., missing to_station_id)', async () => {
             const invalidStopData = { sequence_number: 1 };
             const response = await request(app)
                 .post(`/api/v1/trains/${testTrain1.train_id}/route-stops`)
@@ -86,11 +89,11 @@ describe('TrainRoutes API - Integration Tests', () => {
 
             expect(response.body.success).toBe(false);
             expect(response.body.message).toBe('Validation failed.');
-            expect(response.body.errors.some(err => err.field === 'station_id' && err.message.includes('is required'))).toBe(true);
+            expect(response.body.errors.some(err => err.field === 'to_station_id' && err.message.includes('is required'))).toBe(true);
         });
 
         it('should return 404 if trainId does not exist', async () => {
-            const stopData = { station_id: testStation1.station_id, sequence_number: 1 };
+            const stopData = { from_station_id: testStation1.station_id, to_station_id: testStation2.station_id, sequence_number: 1 };
             const response = await request(app)
                 .post(`/api/v1/trains/99999/route-stops`)
                 .send(stopData)
@@ -101,10 +104,10 @@ describe('TrainRoutes API - Integration Tests', () => {
         });
 
         it('should return 409 if sequence_number for that train already exists', async () => {
-            const stopData1 = { station_id: testStation1.station_id, sequence_number: 1, scheduled_departure_time: '2025-12-01T10:00:00Z' };
+            const stopData1 = { from_station_id: testStation2.station_id, to_station_id: testStation1.station_id, sequence_number: 1, scheduled_departure_time: '2025-12-01T10:00:00Z' };
             await trainRouteService.addStopToTrainRoute(testTrain1.train_id, stopData1);
 
-            const stopData2 = { station_id: testStation2.station_id, sequence_number: 1, scheduled_arrival_time: '2025-12-01T11:00:00Z' };
+            const stopData2 = { from_station_id: testStation1.station_id, to_station_id: testStation2.station_id, sequence_number: 1, scheduled_arrival_time: '2025-12-01T11:00:00Z' };
             const response = await request(app)
                 .post(`/api/v1/trains/${testTrain1.train_id}/route-stops`)
                 .send(stopData2)
@@ -117,8 +120,8 @@ describe('TrainRoutes API - Integration Tests', () => {
 
     describe('GET /api/v1/trains/:trainId/route-stops', () => {
         beforeEach(async () => {
-            await trainRouteService.addStopToTrainRoute(testTrain1.train_id, { station_id: testStation1.station_id, sequence_number: 1, status: 'DEPARTED' });
-            await trainRouteService.addStopToTrainRoute(testTrain1.train_id, { station_id: testStation2.station_id, sequence_number: 2, status: 'SCHEDULED' });
+            await trainRouteService.addStopToTrainRoute(testTrain1.train_id, { from_station_id: testStation1.station_id, to_station_id: testStation2.station_id, sequence_number: 1, status: 'DEPARTED' });
+            await trainRouteService.addStopToTrainRoute(testTrain1.train_id, { from_station_id: testStation2.station_id, to_station_id: testStation3.station_id, sequence_number: 3, status: 'SCHEDULED' });
         });
 
         it('should return all route stops for a valid trainId', async () => {
@@ -127,12 +130,14 @@ describe('TrainRoutes API - Integration Tests', () => {
                 .expect(200);
 
             expect(response.body.success).toBe(true);
-            expect(response.body.train_id).toBe(testTrain1.train_id);
-            expect(response.body.route_stops).toBeInstanceOf(Array);
             expect(response.body.route_stops.length).toBe(2);
+            expect(response.body.route_stops[0].train_id).toBe(testTrain1.train_id);
+            expect(response.body.route_stops[0].status).toBe('DEPARTED');
+            expect(response.body.route_stops[1].train_id).toBe(testTrain1.train_id);
+            expect(response.body.route_stops[1].status).toBe('SCHEDULED');
             expect(response.body.count).toBe(2);
             expect(response.body.route_stops[0].sequence_number).toBe(1);
-            expect(response.body.route_stops[1].sequence_number).toBe(2);
+            expect(response.body.route_stops[1].sequence_number).toBe(3);
         });
 
         it('should return an empty array if train exists but has no stops', async () => {
@@ -171,7 +176,8 @@ describe('TrainRoutes API - Integration Tests', () => {
         let testStop;
         beforeEach(async () => {
             testStop = await trainRouteService.addStopToTrainRoute(testTrain1.train_id, {
-                station_id: testStation1.station_id,
+                from_station_id: testStation1.station_id,
+                to_station_id: testStation2.station_id,
                 sequence_number: 1,
                 status: 'SCHEDULED',
                 scheduled_arrival_time: '2025-12-01T09:00:00Z'
@@ -238,7 +244,8 @@ describe('TrainRoutes API - Integration Tests', () => {
         let stopToDelete;
         beforeEach(async () => {
             stopToDelete = await trainRouteService.addStopToTrainRoute(testTrain1.train_id, {
-                station_id: testStation1.station_id,
+                from_station_id: testStation1.station_id,
+                to_station_id: testStation2.station_id,
                 sequence_number: 1,
                 status: 'SCHEDULED'
             });

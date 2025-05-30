@@ -18,9 +18,12 @@ const routeStopIdParamValidator = [
 ];
 
 const addStopValidator = [
-    body('station_id')
-        .exists().withMessage('station_id is required.')
-        .isInt({ min: 1 }).withMessage('station_id must be a positive integer.'),
+    body('from_station_id')
+        .exists().withMessage('from_station_id is required.')
+        .isInt({ min: 1 }).withMessage('from_station_id must be a positive integer.'),
+    body('to_station_id')
+        .exists().withMessage('to_station_id is required.')
+        .isInt({ min: 1 }).withMessage('to_station_id must be a positive integer.'),
     body('sequence_number')
         .exists().withMessage('sequence_number is required.')
         .isInt({ min: 1 }).withMessage('sequence_number must be a positive integer.'),
