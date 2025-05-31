@@ -74,10 +74,35 @@ const removeTrainStop = async (req, res, next) => {
     }
 };
 
+/**
+ * Calcola e assegna il miglior binario disponibile a una specifica fermata del treno.
+ * Richiesta: POST /api/v1/route-stops/:routeStopId/assign-best-platform
+ */
+const assignBestPlatformToRouteStop = async (req, res, next) => {
+    try {
+        const { routeStopId } = req.params;
+        const updatedRouteStop = await trainRouteService.assignBestPlatformToStop(parseInt(routeStopId, 10));
+
+        let message = `Miglior binario calcolato e assegnato (o confermato) per la fermata ${routeStopId}.`;
+        if (updatedRouteStop.platform_id === null && routeStopId) { 
+             message = `Nessun binario disponibile trovato per la fermata ${routeStopId}. platform_id non aggiornato.`;
+        }
+        
+        res.status(200).json({
+            success: true,
+            message: message,
+            stop: updatedRouteStop,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 
 module.exports = {
     addTrainStop,
     getTrainRoute,
     updateTrainStopDetails,
     removeTrainStop,
+    assignBestPlatformToRouteStop
 };

@@ -7,6 +7,7 @@ const app = require('../../../src/app');
 const db = require('../../../src/config/db.config');
 const stationService = require('../../../src/services/station.service');
 const trainService = require('../../../src/services/train.service');
+const platformService = require('../../../src/services/platform.service');
 const trainRouteService = require('../../../src/services/trainRoute.service');
 
 // Funzione helper per pulire le tabelle del DB di test
@@ -26,7 +27,8 @@ const cleanDatabase = async () => {
 
 describe('TrainRoutes API - Integration Tests', () => {
     let testStation1, testStation2, testStation3;
-    let testTrain1;
+    let testTrain1, testTrain2;
+    let testPlatformS1_P1, testPlatformS1_P2, testPlatformS2_P1, testPlatformS2_P2;
 
     beforeAll(async () => {
         if (!process.env.DB_DATABASE || !process.env.DB_DATABASE.endsWith('_test_db')) {
@@ -37,6 +39,7 @@ describe('TrainRoutes API - Integration Tests', () => {
             await db.query('SELECT 1 FROM Station LIMIT 1');
             await db.query('SELECT 1 FROM Train LIMIT 1');
             await db.query('SELECT 1 FROM TrainRoute LIMIT 1');
+            await db.query('SELECT 1 FROM Platform LIMIT 1');
         } catch (e) {
             console.error("ERROR: Test database or tables (Station, Train, TrainRoute) not set up correctly.", e.message);
             throw e;
@@ -48,7 +51,15 @@ describe('TrainRoutes API - Integration Tests', () => {
         testStation1 = await stationService.createStation({ name: 'Milano Centrale Test', city: 'Milano', country_code: 'IT' });
         testStation2 = await stationService.createStation({ name: 'Roma Termini Test', city: 'Roma', country_code: 'IT' });
         testStation3 = await stationService.createStation({ name: 'Firenze Santa Maria Novella Test', city: 'Firenze', country_code: 'IT' });
+
         testTrain1 = await trainService.createTrain({ train_id: 'TRN01', type: 'Regionale', operator: 'TestItalia' });
+        testTrain2 = await trainService.createTrain({ train_id: 'TRN02', type: 'Regionale', operator: 'TestItalia' });
+
+
+        testPlatformS1_P1 = await platformService.createPlatform({ station_id: testStation1.station_id, platform_number: 'S1P1', status: 'AVAILABLE' });
+        testPlatformS1_P2 = await platformService.createPlatform({ station_id: testStation1.station_id, platform_number: 'S1P2', status: 'AVAILABLE' });
+        testPlatformS2_P1 = await platformService.createPlatform({ station_id: testStation2.station_id, platform_number: 'S2P1', status: 'AVAILABLE' });
+        testPlatformS2_P2 = await platformService.createPlatform({ station_id: testStation2.station_id, platform_number: 'S2P2', status: 'AVAILABLE' });
     });
 
     afterAll(async () => {
@@ -141,7 +152,7 @@ describe('TrainRoutes API - Integration Tests', () => {
         });
 
         it('should return an empty array if train exists but has no stops', async () => {
-            const newTrain = await trainService.createTrain({ train_id: 'TRN02', type: 'Test' });
+            const newTrain = await trainService.createTrain({ train_id: 'TRN03', type: 'Test' });
             const response = await request(app)
                 .get(`/api/v1/trains/${newTrain.train_id}/route-stops`)
                 .expect(200);
@@ -278,6 +289,59 @@ describe('TrainRoutes API - Integration Tests', () => {
             expect(response.body.success).toBe(false);
             expect(response.body.message).toBe('Validation failed.');
             expect(response.body.errors.some(err => err.field === 'routeStopId' && err.message.includes('must be a positive integer'))).toBe(true);
+        });
+    });
+
+
+    describe('POST /api/v1/route-stops/:routeStopId/assign-best-platform', () => {
+        let stopToAssignPlatform;
+        beforeEach(async () => {
+            stopToAssignPlatform = await trainRouteService.addStopToTrainRoute(testTrain1.train_id, {
+                from_station_id: testStation1.station_id,
+                to_station_id: testStation2.station_id,
+                sequence_number: 3,
+                platform_id: null
+            });
+        });
+
+        it('should assign an available platform and return 200 with updated stop', async () => {
+
+            const response = await request(app)
+                .post(`/api/v1/route-stops/${stopToAssignPlatform.route_stop_id}/assign-best-platform`)
+                .send() 
+                .expect(200);
+
+            expect(response.body.success).toBe(true);
+            expect(response.body.stop.route_stop_id).toBe(stopToAssignPlatform.route_stop_id);
+            expect(response.body.stop.platform_id).not.toBeNull();
+            
+            const availablePlatformIdsInStation2 = [testPlatformS2_P1.platform_id, testPlatformS2_P2.platform_id];
+            expect(availablePlatformIdsInStation2).toContain(response.body.stop.platform_id);
+            expect(response.body.message).toContain('Miglior binario calcolato e assegnato');
+
+            const dbRes = await db.query('SELECT platform_id FROM TrainRoute WHERE route_stop_id = $1', [stopToAssignPlatform.route_stop_id]);
+            expect(dbRes.rows[0].platform_id).toBe(response.body.stop.platform_id);
+        });
+
+        it('should return 409 if no platform is available at the target station', async () => {
+            await platformService.updatePlatform(testPlatformS2_P1.platform_id, { status: 'OCCUPIED', current_train_id: testTrain2.train_id }); 
+            await platformService.updatePlatform(testPlatformS2_P2.platform_id, { status: 'MAINTENANCE' });
+
+            const response = await request(app)
+                .post(`/api/v1/route-stops/${stopToAssignPlatform.route_stop_id}/assign-best-platform`)
+                .send()
+                .expect(409);
+            
+            expect(response.body.success).toBe(false);
+            expect(response.body.message).toBe(`No available platform at station ${stopToAssignPlatform.to_station_id} for route stop ${stopToAssignPlatform.route_stop_id}.`);
+        });
+
+        it('should return 404 if routeStopId does not exist', async () => {
+            const response = await request(app)
+                .post(`/api/v1/route-stops/99999/assign-best-platform`)
+                .send()
+                .expect(404);
+            expect(response.body.message).toBe('Train route stop with ID 99999 not found.');
         });
     });
 });

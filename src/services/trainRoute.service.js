@@ -204,11 +204,49 @@ const removeTrainStop = async (routeStopId) => {
     }
 };
 
+/**
+ * Assegna il "miglior" binario disponibile a una specifica fermata del percorso di un treno.
+ * "Miglior" qui significa il primo binario disponibile trovato.
+ * Aggiorna il platform_id nella tabella TrainRoute.
+ * @param {number} routeStopId - L'ID della fermata del percorso (route_stop_id).
+ * @returns {Promise<object>} La fermata aggiornata con il nuovo platform_id, o la fermata originale se nessun binario è disponibile.
+ * @throws {ApiError} Se la fermata non esiste o per altri errori.
+ */
+const assignBestPlatformToStop = async (routeStopId) => {
+    const routeStop = await getTrainStopById(routeStopId);
+    const stationIdForStop = routeStop.to_station_id;
+
+    console.log(`DEBUG SERVICE (assignBestPlatformToStop): routeStopId=<span class="math-inline">\{routeStopId\}, stationIdForStop\=</span>{stationIdForStop}`);
+
+    const availablePlatform = await platformService.findAvailablePlatform(stationIdForStop);
+
+    if (!availablePlatform) {
+        console.warn(`Nessun binario disponibile trovato per la fermata ${routeStopId} alla stazione ${stationIdForStop}. platform_id non aggiornato.`);
+        throw new ApiError(409, `No available platform at station ${stationIdForStop} for route stop ${routeStopId}.`);
+        return routeStop;
+    }
+
+    const updateData = {
+        platform_id: availablePlatform.platform_id
+    };
+
+    try {
+        const updatedRouteStop = await updateTrainStop(routeStopId, updateData);
+        console.log(`Binario ${availablePlatform.platform_number} (ID: ${availablePlatform.platform_id}) assegnato alla fermata ${routeStopId}.`);
+
+        return updatedRouteStop;
+    } catch (error) {
+        console.error(`Errore durante l'aggiornamento di platform_id per la fermata ${routeStopId}:`, error);
+        throw error;
+    }
+};
+
 
 module.exports = {
     addStopToTrainRoute,
     getTrainRouteByTrainId,
     getTrainStopById,
     updateTrainStop,
-    removeTrainStop
+    removeTrainStop,
+    assignBestPlatformToStop
 };

@@ -21,6 +21,7 @@ jest.mock('../../../src/services/station.service', () => ({
 
 jest.mock('../../../src/services/platform.service', () => ({
     getPlatformById: jest.fn(),
+    findAvailablePlatform: jest.fn(),
 }));
 
 describe('TrainRoute Service - Unit Tests', () => {
@@ -412,6 +413,114 @@ describe('TrainRoute Service - Unit Tests', () => {
             await expect(trainRouteService.removeTrainStop(routeStopId))
                 .rejects.toThrow(new ApiError(500, 'Internal server error retrieving train stop.'));
             expect(db.query).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('assignBestPlatformToStop', () => {
+        const routeStopId = 1;
+        const mockRouteStop = {
+            route_stop_id: routeStopId,
+            train_id: 10,
+            from_station_id: 15,
+            to_station_id: 20,
+            platform_id: null,
+            status: 'SCHEDULED'
+        };
+        const mockAvailablePlatform = {
+            platform_id: 5,
+            station_id: 20,
+            platform_number: 'P5',
+            status: 'AVAILABLE'
+        };
+        const mockUpdatedRouteStopWithPlatform = {
+            ...mockRouteStop,
+            platform_id: mockAvailablePlatform.platform_id
+        };
+
+        beforeEach(() => {
+            db.query.mockReset();
+            if (platformService && typeof platformService.findAvailablePlatform === 'function' && platformService.findAvailablePlatform.mockReset) {
+                 platformService.findAvailablePlatform.mockReset();
+            }
+        });
+
+        it('should assign an available platform and return the updated route stop', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockRouteStop], rowCount: 1 });
+            platformService.findAvailablePlatform.mockResolvedValueOnce(mockAvailablePlatform);
+            db.query.mockResolvedValueOnce({ rows: [mockUpdatedRouteStopWithPlatform], rowCount: 1 });
+
+
+            const result = await trainRouteService.assignBestPlatformToStop(routeStopId);
+
+            expect(result).toEqual(mockUpdatedRouteStopWithPlatform);
+            expect(db.query.mock.calls[0][0]).toBe('SELECT * FROM TrainRoute WHERE route_stop_id = $1');
+            expect(db.query.mock.calls[0][1]).toEqual([routeStopId]);
+            expect(platformService.findAvailablePlatform).toHaveBeenCalledWith(mockRouteStop.to_station_id);
+            expect(db.query.mock.calls[1][0]).toContain('UPDATE TrainRoute SET "platform_id" = $1 WHERE route_stop_id = $2');
+            expect(db.query.mock.calls[1][1]).toEqual([mockAvailablePlatform.platform_id, routeStopId]);
+            expect(db.query).toHaveBeenCalledTimes(2);
+        });
+
+        it('should throw ApiError 409 and log a warning if no platform is available', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockRouteStop], rowCount: 1 });
+            platformService.findAvailablePlatform.mockResolvedValueOnce(null);
+            
+            const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+            const expectedErrorMessage = `No available platform at station ${mockRouteStop.to_station_id} for route stop ${routeStopId}.`;
+            await expect(trainRouteService.assignBestPlatformToStop(routeStopId))
+                .rejects.toThrow(new ApiError(409, expectedErrorMessage));
+
+            expect(db.query).toHaveBeenCalledWith('SELECT * FROM TrainRoute WHERE route_stop_id = $1', [routeStopId]);
+            expect(platformService.findAvailablePlatform).toHaveBeenCalledWith(mockRouteStop.to_station_id);
+
+            expect(consoleWarnSpy).toHaveBeenCalledWith(
+                `Nessun binario disponibile trovato per la fermata ${routeStopId} alla stazione ${mockRouteStop.to_station_id}. platform_id non aggiornato.`
+            );
+            
+            expect(db.query.mock.calls.length).toBe(1);
+
+            consoleWarnSpy.mockRestore();
+        });
+
+        it('should throw ApiError if getTrainStopById fails (e.g., stop not found)', async () => {
+            db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+
+            await expect(trainRouteService.assignBestPlatformToStop(999))
+                .rejects.toThrow(new ApiError(404, `Train route stop with ID 999 not found.`));
+            expect(platformService.findAvailablePlatform).not.toHaveBeenCalled();
+        });
+
+        it('should throw ApiError if getTrainStopById fails with a generic DB error', async () => {
+            const dbError = new Error('Generic DB error during getTrainStopById');
+            db.query.mockRejectedValueOnce(dbError);
+
+            await expect(trainRouteService.assignBestPlatformToStop(routeStopId))
+                .rejects.toThrow(new ApiError(500, `Internal server error retrieving train stop.`));
+            expect(platformService.findAvailablePlatform).not.toHaveBeenCalled();
+        });
+
+
+        it('should propagate error if platformService.findAvailablePlatform fails', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockRouteStop], rowCount: 1 });
+            const platformServiceError = new ApiError(500, 'Error finding platform');
+            platformService.findAvailablePlatform.mockRejectedValueOnce(platformServiceError);
+
+            await expect(trainRouteService.assignBestPlatformToStop(routeStopId))
+                .rejects.toThrow(platformServiceError);
+        });
+
+        it('should propagate error if the internal updateTrainStop (for platform_id) fails', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockRouteStop], rowCount: 1 });
+            platformService.findAvailablePlatform.mockResolvedValueOnce(mockAvailablePlatform);
+            
+            const updateError = new ApiError(500, 'Error updating stop with platform');
+            db.query.mockRejectedValueOnce(updateError);
+
+            await expect(trainRouteService.assignBestPlatformToStop(routeStopId))
+                .rejects.toThrow(updateError);
+
+            expect(db.query).toHaveBeenCalledTimes(2);
         });
     });
 });

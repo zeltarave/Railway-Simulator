@@ -254,6 +254,37 @@ const releasePlatform = async (platformId) => {
     }
 };
 
+/**
+ * Trova un binario disponibile in una data stazione.
+ * Per "disponibile" si intende status = 'AVAILABLE' e current_train_id IS NULL.
+ * @param {number} stationId - L'ID della stazione.
+ * @param {string} [preferredOrder='ASC'] - Ordine per platform_number ('ASC' o 'DESC') per selezionare il primo disponibile.
+ * @returns {Promise<object|null>} L'oggetto binario disponibile, o null se nessuno viene trovato.
+ */
+const findAvailablePlatform = async (stationId, preferredOrder = 'ASC') => {
+    console.log(`DEBUG SERVICE (findAvailablePlatform): Cercando binari per stationId=<span class="math-inline">\{stationId\}, type\=</span>{typeof stationId}`);
+    try {
+        await stationService.getStationById(stationId);
+    } catch (error) {
+        console.error(`DEBUG SERVICE (findAvailablePlatform): Errore da stationService.getStationById per stationId ${stationId}:`, error.message);
+        throw error;
+    }
+    const orderDirection = ['ASC', 'DESC'].includes(preferredOrder.toUpperCase()) ? preferredOrder.toUpperCase() : 'ASC';
+
+    const query = `SELECT * FROM Platform WHERE station_id = $1 AND status = 'AVAILABLE' AND current_train_id IS NULL ORDER BY platform_number ${orderDirection} LIMIT 1; `;
+
+    console.log(`DEBUG SERVICE (findAvailablePlatform): Eseguendo query: <span class="math-inline">\{query\} con params\: \[</span>{stationId}]`); // LOG C
+    try {
+        const { rows, rowCount } = await db.query(query, [stationId]);
+        console.log(`DEBUG SERVICE (findAvailablePlatform): Query result - rowCount=<span class="math-inline">\{rowCount\}, rows\=</span>{JSON.stringify(rows)}`); // LOG E
+        return rowCount > 0 ? rows[0] : null;
+    } catch (error) {
+        console.error(`Error in findAvailablePlatform for stationId ${stationId}:`, error);
+        throw new ApiError(500, `Internal server error finding available platform for station ${stationId}.`);
+    }
+};
+
+
 module.exports = {
     createPlatform,
     getPlatformById,
@@ -261,5 +292,6 @@ module.exports = {
     updatePlatform,
     deletePlatform,
     assignTrainToPlatform,
-    releasePlatform
+    releasePlatform,
+    findAvailablePlatform
 };

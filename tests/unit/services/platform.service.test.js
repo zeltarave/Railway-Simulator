@@ -391,5 +391,81 @@ describe('Platform Service - Unit Tests', () => {
                 .rejects.toThrow(new ApiError(404, `Platform with ID 999 not found.`));
         });
     });
+
+    describe('findAvailablePlatform', () => {
+        const stationId = 1;
+        const mockAvailablePlatform = { platform_id: 10, station_id: stationId, platform_number: '1A', status: 'AVAILABLE', current_train_id: null };
+
+        beforeEach(() => {
+            // Mock di default per stationService.getStationById che ha successo
+            stationService.getStationById.mockResolvedValue({ station_id: stationId, name: 'Stazione Esistente' });
+        });
+
+        it('should return an available platform if one exists', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockAvailablePlatform], rowCount: 1 });
+
+            const result = await platformService.findAvailablePlatform(stationId);
+
+            expect(result).toEqual(mockAvailablePlatform);
+            expect(stationService.getStationById).toHaveBeenCalledWith(stationId);
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("WHERE station_id = $1 AND status = 'AVAILABLE' AND current_train_id IS NULL ORDER BY platform_number ASC LIMIT 1"),
+                [stationId]
+            );
+        });
+
+        it('should return null if no available platform exists', async () => {
+            db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+
+            const result = await platformService.findAvailablePlatform(stationId);
+
+            expect(result).toBeNull();
+            expect(stationService.getStationById).toHaveBeenCalledWith(stationId);
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("WHERE station_id = $1 AND status = 'AVAILABLE' AND current_train_id IS NULL"),
+                [stationId]
+            );
+        });
+
+        it('should use preferredOrder DESC if provided', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockAvailablePlatform], rowCount: 1 });
+
+            await platformService.findAvailablePlatform(stationId, 'DESC');
+
+            expect(stationService.getStationById).toHaveBeenCalledWith(stationId);
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("ORDER BY platform_number DESC LIMIT 1"),
+                [stationId]
+            );
+        });
+        
+        it('should default to ASC if preferredOrder is invalid', async () => {
+            db.query.mockResolvedValueOnce({ rows: [mockAvailablePlatform], rowCount: 1 });
+
+            await platformService.findAvailablePlatform(stationId, 'INVALID_ORDER');
+
+            expect(db.query).toHaveBeenCalledWith(
+                expect.stringContaining("ORDER BY platform_number ASC LIMIT 1"),
+                [stationId]
+            );
+        });
+
+        it('should throw ApiError if stationService.getStationById fails', async () => {
+            stationService.getStationById.mockReset().mockRejectedValueOnce(new ApiError(404, 'Station not found for platform search.'));
+
+            await expect(platformService.findAvailablePlatform(stationId))
+                .rejects.toThrow(new ApiError(404, 'Station not found for platform search.'));
+            expect(db.query).not.toHaveBeenCalled();
+        });
+
+        it('should throw ApiError 500 if database query fails', async () => {
+            const dbError = new Error('DB query failed during findAvailablePlatform');
+            db.query.mockRejectedValueOnce(dbError);
+
+            await expect(platformService.findAvailablePlatform(stationId))
+                .rejects.toThrow(new ApiError(500, `Internal server error finding available platform for station ${stationId}.`));
+            expect(stationService.getStationById).toHaveBeenCalledWith(stationId);
+        });
+    });
 });
 
