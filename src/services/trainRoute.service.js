@@ -216,8 +216,6 @@ const assignBestPlatformToStop = async (routeStopId) => {
     const routeStop = await getTrainStopById(routeStopId);
     const stationIdForStop = routeStop.to_station_id;
 
-    console.log(`DEBUG SERVICE (assignBestPlatformToStop): routeStopId=<span class="math-inline">\{routeStopId\}, stationIdForStop\=</span>{stationIdForStop}`);
-
     const availablePlatform = await platformService.findAvailablePlatform(stationIdForStop);
 
     if (!availablePlatform) {

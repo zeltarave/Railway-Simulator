@@ -262,7 +262,6 @@ const releasePlatform = async (platformId) => {
  * @returns {Promise<object|null>} L'oggetto binario disponibile, o null se nessuno viene trovato.
  */
 const findAvailablePlatform = async (stationId, preferredOrder = 'ASC') => {
-    console.log(`DEBUG SERVICE (findAvailablePlatform): Cercando binari per stationId=<span class="math-inline">\{stationId\}, type\=</span>{typeof stationId}`);
     try {
         await stationService.getStationById(stationId);
     } catch (error) {
@@ -273,10 +272,8 @@ const findAvailablePlatform = async (stationId, preferredOrder = 'ASC') => {
 
     const query = `SELECT * FROM Platform WHERE station_id = $1 AND status = 'AVAILABLE' AND current_train_id IS NULL ORDER BY platform_number ${orderDirection} LIMIT 1; `;
 
-    console.log(`DEBUG SERVICE (findAvailablePlatform): Eseguendo query: <span class="math-inline">\{query\} con params\: \[</span>{stationId}]`); // LOG C
     try {
         const { rows, rowCount } = await db.query(query, [stationId]);
-        console.log(`DEBUG SERVICE (findAvailablePlatform): Query result - rowCount=<span class="math-inline">\{rowCount\}, rows\=</span>{JSON.stringify(rows)}`); // LOG E
         return rowCount > 0 ? rows[0] : null;
     } catch (error) {
         console.error(`Error in findAvailablePlatform for stationId ${stationId}:`, error);

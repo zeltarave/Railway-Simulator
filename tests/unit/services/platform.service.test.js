@@ -397,7 +397,6 @@ describe('Platform Service - Unit Tests', () => {
         const mockAvailablePlatform = { platform_id: 10, station_id: stationId, platform_number: '1A', status: 'AVAILABLE', current_train_id: null };
 
         beforeEach(() => {
-            // Mock di default per stationService.getStationById che ha successo
             stationService.getStationById.mockResolvedValue({ station_id: stationId, name: 'Stazione Esistente' });
         });
 
