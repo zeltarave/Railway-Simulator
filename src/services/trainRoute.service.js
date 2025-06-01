@@ -105,17 +105,19 @@ const getTrainRouteByTrainId = async (trainId, { sortBy = TRAIN_ROUTE_DEFAULT_SO
  */
 const getTrainStopById = async (routeStopId) => {
     const query = 'SELECT * FROM TrainRoute WHERE route_stop_id = $1';
+    let result;
     try {
-        const { rows, rowCount } = await db.query(query, [routeStopId]);
-        if (rowCount === 0) {
-            throw new ApiError(404, `Train route stop with ID ${routeStopId} not found.`);
-        }
-        return rows[0];
+        result = await db.query(query, [routeStopId]);
     } catch (error) {
         if (error instanceof ApiError) throw error;
         console.error('Error in getTrainStopById service:', error);
         throw new ApiError(500, 'Internal server error retrieving train stop.');
     }
+
+    if (result.rowCount === 0) {
+        throw new ApiError(404, `Train route stop with ID ${routeStopId} not found.`);
+    }
+    return result.rows[0];
 };
 
 /**
@@ -129,20 +131,23 @@ const getTrainStopById = async (routeStopId) => {
  * @throws {ApiError} Se la fermata non esiste (404) o per altri errori DB (500/400).
  */
 const updateTrainStop = async (routeStopId, updateData) => {
+    const currentRouteStopState = await getTrainStopById(routeStopId);
+
     const allowedUpdates = [
         'platform_id', 'scheduled_arrival_time', 'scheduled_departure_time',
         'actual_arrival_time', 'actual_departure_time', 'status',
-        'delay_arrival_minutes', 'delay_departure_minutes', 'notes'
+        'delay_arrival_minutes', 'delay_departure_minutes', 'notes',
+        'from_station_id', 'to_station_id'
     ];
 
     const updates = {};
-    const values = [];
+    const valuesForQuery = [];
     let valueIndex = 1;
 
     for (const key of allowedUpdates) {
-        if (updateData[key] !== undefined) {
+        if (updateData.hasOwnProperty(key)) {
             updates[key] = `$${valueIndex++}`;
-            values.push(updateData[key]);
+            valuesForQuery.push(updateData[key]);
         }
     }
 
@@ -150,8 +155,14 @@ const updateTrainStop = async (routeStopId, updateData) => {
         throw new ApiError(400, 'No valid fields provided for update.');
     }
 
-    if (updates.platform_id && updateData.platform_id !== null) {
+    if (updateData.hasOwnProperty('platform_id') && updateData.platform_id !== null) {
         await platformService.getPlatformById(updateData.platform_id);
+    }
+    if (updateData.hasOwnProperty('from_station_id') && updateData.from_station_id !== null) {
+        await stationService.getStationById(updateData.from_station_id);
+    }
+    if (updateData.hasOwnProperty('to_station_id') && updateData.to_station_id !== null) {
+        await stationService.getStationById(updateData.to_station_id);
     }
 
     const setClauses = Object.entries(updates)
@@ -159,15 +170,15 @@ const updateTrainStop = async (routeStopId, updateData) => {
         .join(', ');
 
     const query = `UPDATE TrainRoute SET ${setClauses} WHERE route_stop_id = $${valueIndex} RETURNING *;`
-    values.push(routeStopId);
+    valuesForQuery.push(routeStopId);
 
+    let updatedRouteStop;
     try {
-        const { rows, rowCount } = await db.query(query, values);
+        const { rows, rowCount } = await db.query(query, valuesForQuery);
         if (rowCount === 0) {
-            await getTrainStopById(routeStopId);
             throw new ApiError(404, `Train route stop with ID ${routeStopId} not found.`);
         }
-        return rows[0];
+        updatedRouteStop = rows[0];
     } catch (error) {
         if (error instanceof ApiError) throw error;
 
@@ -183,6 +194,37 @@ const updateTrainStop = async (routeStopId, updateData) => {
         console.error('Error in updateTrainStop service:', error);
         throw new ApiError(500, 'Internal server error updating train stop.');
     }
+
+    try {;
+        const newStatus = updateData.hasOwnProperty('status') ? updateData.status.toUpperCase() : updatedRouteStop.status;;
+        const platformIdToOperateOn = updatedRouteStop.platform_id;
+        const oldPlatformId = currentRouteStopState.platform_id;
+        const trainIdForPlatform = updateData.train_id;
+
+
+        if (newStatus === 'ARRIVED' && platformIdToOperateOn !== null) {
+            console.log(`LOGICA PIATTAFORMA: Treno ${trainIdForPlatform} arrivato al binario ${platformIdToOperateOn}. Chiamo assignTrainToPlatform.`);
+            await platformService.assignTrainToPlatform(platformIdToOperateOn, trainIdForPlatform);
+        }
+        else if (newStatus === 'DEPARTED' && platformIdToOperateOn !== null) {
+            console.log(`LOGICA PIATTAFORMA: Treno ${trainIdForPlatform} partito dal binario ${platformIdToOperateOn}. Chiamo releasePlatform.`);
+            await platformService.releasePlatform(platformIdToOperateOn);
+        }
+
+        if (oldPlatformId !== null && oldPlatformId !== platformIdToOperateOn) {
+            if (currentRouteStopState.status === 'ARRIVED' || currentRouteStopState.status === 'BOARDING') {
+                const oldPlatformDetails = await platformService.getPlatformById(oldPlatformId);
+                if(oldPlatformDetails.current_train_id === trainIdForPlatform) {
+                     console.log(`LOGICA PIATTAFORMA: Fermata ${routeStopId} ha cambiato binario da ${oldPlatformId}. Tento di liberare il vecchio binario ${oldPlatformId}.`);
+                     await platformService.releasePlatform(oldPlatformId);
+                }
+            }
+        }
+    } catch (platformUpdateError) {
+        console.error(`Errore durante l'aggiornamento automatico dello stato del binario per la fermata ${routeStopId}:`, platformUpdateError);
+    }
+
+    return updatedRouteStop;
 };
 
 /**
@@ -192,15 +234,70 @@ const updateTrainStop = async (routeStopId, updateData) => {
  * @throws {ApiError} Se la fermata non viene trovata (404) o per altri errori DB (500).
  */
 const removeTrainStop = async (routeStopId) => {
-    await getTrainStopById(routeStopId);
+    const routeStop = await getTrainStopById(routeStopId);
 
     const query = 'DELETE FROM TrainRoute WHERE route_stop_id = $1';
     try {
         const { rowCount } = await db.query(query, [routeStopId]);
+        if (rowCount > 0 && routeStop.platform_id && (routeStop.status === 'ARRIVED' || routeStop.status === 'BOARDING')) {
+            try {
+                console.log(`LOGICA PIATTAFORMA: Fermata ${routeStopId} (treno ${routeStop.train_id} su binario ${routeStop.platform_id}) eliminata, tento di liberare il binario.`);
+                const platform = await platformService.getPlatformById(routeStop.platform_id);
+                if (platform.current_train_id === routeStop.train_id) {
+                    await platformService.releasePlatform(routeStop.platform_id);
+                }
+            } catch (platformReleaseError) {
+                console.error(`Errore durante il tentativo di liberare il binario ${routeStop.platform_id} dopo la cancellazione della fermata ${routeStopId}:`, platformReleaseError);
+            }
+        }
         return rowCount > 0;
     } catch (error) {
         console.error('Error in removeTrainStop service:', error);
         throw new ApiError(500, 'Internal server error removing train stop.');
+    }
+};
+
+/**
+ * Assegna il "miglior" binario disponibile a una specifica fermata del percorso di un treno.
+ * "Miglior" qui significa il primo binario disponibile trovato.
+ * Aggiorna il platform_id nella tabella TrainRoute.
+ * @param {number} routeStopId - L'ID della fermata del percorso (route_stop_id).
+ * @returns {Promise<object>} La fermata aggiornata con il nuovo platform_id, o la fermata originale se nessun binario è disponibile.
+ * @throws {ApiError} Se la fermata non esiste o per altri errori.
+ */
+const assignBestPlatformToStop = async (routeStopId) => {
+    const routeStop = await getTrainStopById(routeStopId);
+    const stationIdForStop = routeStop.to_station_id;
+
+    if (!stationIdForStop) {
+        console.error(`assignBestPlatformToStop: to_station_id non definito per routeStopId ${routeStopId}. Fermata:`, routeStop);
+        throw new ApiError(500, `Station ID (to_station_id) for route stop ${routeStopId} is undefined.`);
+    }
+
+    const availablePlatform = await platformService.findAvailablePlatform(stationIdForStop);
+
+    if (!availablePlatform) {
+        console.warn(`Nessun binario disponibile trovato per la fermata ${routeStopId} alla stazione ${stationIdForStop}. platform_id non aggiornato.`);
+        throw new ApiError(409, `No available platform at station ${stationIdForStop} for route stop ${routeStopId}.`);
+        return routeStop;
+    }
+
+    const updateData = {
+        platform_id: availablePlatform.platform_id
+    };
+
+    let updatedRouteStopWithPlatform;
+    try {
+        updatedRouteStopWithPlatform = await updateTrainStop(routeStopId, updateData);
+        console.log(`Binario ${availablePlatform.platform_number} (ID: ${availablePlatform.platform_id}) assegnato alla fermata ${routeStopId}.`);
+
+        await platformService.assignTrainToPlatform(availablePlatform.platform_id, routeStop.train_id);
+        console.log(`Stato del binario ${availablePlatform.platform_id} aggiornato a OCCUPIED per il treno ${routeStop.train_id}.`);
+
+        return updatedRouteStopWithPlatform;
+    } catch (error) {
+        console.error(`Errore durante l'aggiornamento di platform_id per la fermata ${routeStopId}:`, error);
+        throw error;
     }
 };
 
@@ -210,5 +307,6 @@ module.exports = {
     getTrainRouteByTrainId,
     getTrainStopById,
     updateTrainStop,
-    removeTrainStop
+    removeTrainStop,
+    assignBestPlatformToStop
 };

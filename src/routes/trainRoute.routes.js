@@ -45,6 +45,12 @@ stopSpecificRouter.delete('/:routeStopId',
     trainRouteController.removeTrainStop
 );
 
+stopSpecificRouter.post('/:routeStopId/assign-best-platform',
+    routeStopIdParamValidator,
+    handleValidationErrors,
+    trainRouteController.assignBestPlatformToRouteStop
+);
+
 
 module.exports = {
     trainScopedRouteStopRouter: trainScopedRouter,
