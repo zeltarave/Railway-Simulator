@@ -1092,6 +1092,40 @@ Endpoint per la gestione dei passaggi a livello.
 
 Il dizionario dei dati fornisce dettagli su ciascun attributo delle tabelle.
 
+**Enum: TRAIN_ROUTE_STATUS**
+
+| Nome Attributo |
+| :------------- | 
+| `SCHEDULED`   |
+| `ON_TIME`         |
+| `DELAYED`         |
+| `CANCELLED` |
+| `ARRIVED`   |
+| `DEPARTED`         |
+| `APPROACHING`         |
+| `BOARDING` |
+
+**Enum: ANNOUNCEMENT_MESSAGE_TYPE**
+
+| Nome Attributo |
+| :------------- | 
+| `INFO`   |
+| `WARNING`         |
+| `ALERT`         |
+| `UPDATE` |
+| `CANCELLATION`   |
+| `SERVICE`         |
+
+**Enum: LEVEL_CROSSING_STATUS**
+
+| Nome Attributo |
+| :------------- | 
+| `OPEN`   |
+| `CLOSED`         |
+| `CLOSING`         |
+| `OPENING` |
+| `OUT_OF_ORDER`   |
+
 **Entità: Station**
 
 | Nome Attributo | Tipo Dati Generico | Descrizione                                     | Vincoli                               |
