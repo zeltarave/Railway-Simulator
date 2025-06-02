@@ -1196,3 +1196,39 @@ Il dizionario dei dati fornisce dettagli su ciascun attributo delle tabelle.
 
 
 ## Dizionario delle Relazioni
+
+**Relazione: Station_Has_Platforms**
+
+| Entità coinvolte            | Descrizione  | Cardinalità  |
+| :------------------------- | :----------------- | :------------------------------------------------------------------------------- |
+|Station, Platform | È una relazione identificante. Una stazione possiede uno o più binari; un binario appartiene esattamente a una stazione ed è identificato anche tramite essa.| Cardinalità (Station -> Platform) (0,N): Una Station può avere da 0 (se appena creata o senza binari definiti) a molte Platform. <br>  Cardinalità (Platform -> Station) (1,1): Una Platform deve appartenere esattamente a una Station. Questo è rafforzato dal vincolo NOT NULL sulla FK station_id in Platform.
+
+**Relazione: Train_Makes_Stop**
+
+| Entità coinvolte            | Descrizione  | Cardinalità  |
+| :------------------------- | :----------------- | :------------------------------------------------------------------------------- |
+| Train, TrainRoute | Un treno effettua una serie di fermate. | Cardinalità (Train -> TrainRoute) (0,N): Un Train può avere da 0 (se il percorso non è ancora definito o è un nuovo treno) a molte TrainRoute (fermate). <br>  Cardinalità (TrainRoute -> Train) (1,1): Una TrainRoute (fermata) deve appartenere esattamente a un Train. Rafforzato dal NOT NULL sulla FK train_id. La ON DELETE CASCADE assicura che le fermate vengano eliminate se il treno corrispondente è cancellato.
+
+**Relazione: Stop_Occurs_At_Station**
+
+| Entità coinvolte            | Descrizione  | Cardinalità  |
+| :------------------------- | :----------------- | :------------------------------------------------------------------------------- |
+| Station, TrainRoute | Una fermata di un treno avviene in una specifica stazione. | Cardinalità (Station -> TrainRoute) (0,N): Una Station può avere da 0 a molte TrainRoute (fermate). <br>  Cardinalità (TrainRoute -> Station) (1,1): Una TrainRoute (fermata) deve avvenire esattamente a una Station. Rafforzato dal NOT NULL sulla FK station_id. La ON DELETE CASCADE assicura che le informazioni sulla fermata in una stazione vengano eliminate se la stazione è cencallata. |
+
+**Relazione Scheduled_On**
+
+| Entità coinvolte            | Descrizione  | Cardinalità  |
+| :------------------------- | :----------------- | :------------------------------------------------------------------------------- |
+| Platform, TrainRoute | Una fermata di un treno può essere programmata su un binario specifico. | Cardinalità (Platform -> TrainRoute) (0,N): Una Platform può essere utilizzata da 0 a molte TrainRoute (fermate) nel tempo. <br>  Cardinalità (TrainRoute -> Platform) (0,1): Una TrainRoute (fermata) è assegnata a 0 o un Platform (la FK platform_id in TrainRoute è NULLABLE). La ON DELETE SET NULL sulla FK platform_id assicura che se un binario viene eliminato, la fermata non venga cancellata ma perda solo l'assegnazione del binario. |
+
+**Relazione Platform_OccupiedBy_Train**
+
+| Entità coinvolte            | Descrizione  | Cardinalità  |
+| :------------------------- | :----------------- | :------------------------------------------------------------------------------- |
+| Platform, Train | Una binario può essere attaulmente occupato da un treno. | Cardinalità (Platform -> Train) (0,1): Una Platform può essere occupata da 0 a un Train. <br>  Cardinalità (Train -> Platform) (0,1): Un Train può occupare 0 o un Platform. La FK current_train_id in Platform è NULLABLE. La ON DELETE SET NULL assicura che se un treno viene eliminato, il binario risulti semplicemente non occupato da quel treno. |
+
+**Relazione: Station_Has_Announcement**
+
+| Entità coinvolte            | Descrizione  | Cardinalità  |
+| :------------------------- | :----------------- | :------------------------------------------------------------------------------- |
+| Station, Announcement | Un annuncio può essere specifico per una stazione. | Cardinalità (Station -> Announcement) (0,N): Una Station può avere da 0 a molti Announcement. <br>  Cardinalità (Announcement -> Station) (0,1): Un Announcement può essere specifico per 0 o una Station (la FK station_id in Announcement è NULLABLE). La ON DELETE SET NULL sulla FK station_id permette agli annunci di diventare generali se la stazione di riferimento viene eliminata, o se sono creati come tali.
