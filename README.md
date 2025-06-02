@@ -1,15 +1,40 @@
-# Why Push/Pull Architecture?
+   
+## Perché Express.js/PostgresSQL?
 
-# Endpoint API
+### Express.js
+
+La scelta di Express.js (framework di Node.js) ricade sul fatto che Express.js è un framework minimale che offre gli strumenti essenziali per costruire API robuste senza imporre una struttura rigida, permettendo di personalizzare l'architettura in base alle esigenze specifiche del prodotto.
+Essendo uno dei framework Node.js più popolari, Express.js beneficia di un vasto ecosistema di middleware. Questi moduli pre-costruiti semplificano l'implementazione di funzionalità comuni, come la gestione degli errori, la validazione, la sicurezza.
+
+### PostgresSQL
+
+Per la gestione dei dati persistenti, la scelta è ricaduta su **PostgresSQL** poiché è un sistema di gestione di database relazionale (RDBMS) open-source noto per la sua affidabilità, l'integrità dei dati (aderenza alle proprietà ACID - Atomicità, Consistenza, Isolamento, Durabilità).
+Offre un set completo di funzionalità SQL, supporto per tipi di dati avanzati (inclusi JSON, ENUM), transazioni, chiavi esterne con diverse politiche (**ON DELETE CASCADE, ON DELETE SET NULL**), ecc...
+
+Quindi, arrivando alle conclusioni, la combinazione di Express.js e PostgresSQL fornisce una piattaforma flessibile, performante e affidabile per lo sviluppo del backend, capace di gestire sia la logica API che le interazioni complesse con i dati.
+
+## Architettura PUSH/PULL
+
+Per garantire una gestione efficiente dei dati, è stata adottata un'architettura di comunicazione PUSH/PULL.
+
+### Modello PULL (API RESTful)
+
+Il modello PULL, implementato tramite API RESTful, serve per le interazioni con il client (es: FlexSim) che richiede attivamente dati specifici o esegue operazioni CRUD sul backend.
+
+### Modello PUSH (FlexSim)
+
+Per ottenere aggiornamenti frequenti sullo stato del sistema il client FlexSim interroga all'inizio e periodicamente endpoint API specifici. 
+
+## Endpoint API
 
 Ogni Endpoint API inizia con **/api/v1/**
-## 1. Stazioni (`/stations`)
+### 1. Stazioni (`/stations`)
 
 Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-### 1.1 Recupera Lista Stazioni
+#### 1.1 Recupera Lista Stazioni
 
 * **Endpoint:** `GET /api/v1/stations`
 * **Descrizione:** Recupera una lista di tutte le stazioni presenti nel sistema, con supporto per paginazione e ordinamento.
@@ -69,7 +94,7 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-### 1.2 Crea Nuova Stazione
+#### 1.2 Crea Nuova Stazione
 
 * **Endpoint:** `POST /api/v1/stations`
 * **Descrizione:** Crea una nuova stazione nel sistema.
@@ -130,7 +155,7 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-### 1.3 Recupera Dettagli Stazione Specifica
+#### 1.3 Recupera Dettagli Stazione Specifica
 
 * **Endpoint:** `GET /api/v1/stations/:stationId`
 * **Descrizione:** Recupera i dettagli di una stazione specifica in base al suo ID.
@@ -175,7 +200,7 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-### 1.4 Aggiorna Stazione Esistente
+#### 1.4 Aggiorna Stazione Esistente
 
 * **Endpoint:** `PUT /api/v1/stations/:stationId`
 * **Descrizione:** Aggiorna i dettagli di una stazione esistente. Vengono aggiornati solo i campi forniti nel corpo della richiesta.
@@ -216,7 +241,7 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-### 1.5 Cancella Stazione Esistente
+#### 1.5 Cancella Stazione Esistente
 
 * **Endpoint:** `DELETE /api/v1/stations/:stationId`
 * **Descrizione:** Cancella una stazione esistente. Eventuali entità dipendenti (es. binari, fermate di percorsi) potrebbero essere cancellate a cascata.
@@ -231,11 +256,11 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-## 2. Treni (`/trains`)
+### 2. Treni (`/trains`)
 
 Endpoint per la gestione delle informazioni generali dei treni.
 
-### 2.1 Recupera Lista Treni
+#### 2.1 Recupera Lista Treni
 
 * **Endpoint:** `GET /api/v1/trains`
 * **Descrizione:** Recupera una lista di tutti i treni.
@@ -262,7 +287,7 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-### 2.2 Crea Nuovo Treno
+#### 2.2 Crea Nuovo Treno
 
 * **Endpoint:** `POST /api/v1/trains`
 * **Descrizione:** Crea un nuovo treno.
@@ -298,7 +323,7 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-### 2.3 Recupera Dettagli Treno Specifico
+#### 2.3 Recupera Dettagli Treno Specifico
 
 * **Endpoint:** `GET /api/v1/trains/:trainId`
 * **Descrizione:** Recupera i dettagli di un treno specifico.
@@ -321,7 +346,7 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-### 2.4 Aggiorna Treno Esistente
+#### 2.4 Aggiorna Treno Esistente
 
 * **Endpoint:** `PUT /api/v1/trains/:trainId`
 * **Descrizione:** Aggiorna i dettagli di un treno esistente.
@@ -353,7 +378,7 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-### 2.5 Cancella Treno Esistente
+#### 2.5 Cancella Treno Esistente
 
 * **Endpoint:** `DELETE /api/v1/trains/:trainId`
 * **Descrizione:** Cancella un treno esistente. Le fermate associate in `TrainRoute` verranno cancellate a cascata.
@@ -363,11 +388,11 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-## 3. Percorsi/Fermate dei Treni (`TrainRoute`)
+### 3. Percorsi/Fermate dei Treni (`TrainRoute`)
 
 Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
-### 3.1 Aggiungi Fermata a un Treno
+#### 3.1 Aggiungi Fermata a un Treno
 
 * **Endpoint:** `POST /api/v1/trains/:trainId/route-stops`
 * **Descrizione:** Aggiunge una nuova fermata (tratta) al percorso di un treno specifico.
@@ -424,7 +449,7 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-### 3.2 Recupera Fermate di un Treno
+#### 3.2 Recupera Fermate di un Treno
 
 * **Endpoint:** `GET /api/v1/trains/:trainId/route-stops`
 * **Descrizione:** Recupera tutte le fermate (tratte) per un treno specifico, ordinate per `sequence_number`.
@@ -480,7 +505,7 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-### 3.3 Aggiorna Dettagli Fermata
+#### 3.3 Aggiorna Dettagli Fermata
 
 * **Endpoint:** `PUT /api/v1/route-stops/:routeStopId`
 * **Descrizione:** Aggiorna i dettagli di una specifica fermata del percorso. Usato per aggiornare orari, stato, binario, ritardi, ecc.
@@ -523,7 +548,7 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-### 3.4 Cancella Fermata
+#### 3.4 Cancella Fermata
 
 * **Endpoint:** `DELETE /api/v1/route-stops/:routeStopId`
 * **Descrizione:** Cancella una specifica fermata del percorso.
@@ -533,7 +558,7 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-### 3.5 Assegna Miglior Binario a una Fermata
+#### 3.5 Assegna Miglior Binario a una Fermata
 
 * **Endpoint:** `POST /api/v1/route-stops/:routeStopId/assign-best-platform`
 * **Descrizione:** Il sistema calcola e assegna il miglior binario disponibile (nella `to_station_id` della fermata) alla fermata specificata. Aggiorna il `platform_id` della fermata in `TrainRoute` e lo stato del binario in `Platform` a 'OCCUPIED'.
@@ -577,11 +602,11 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-## 4. Binari (`Platform`)
+### 4. Binari (`Platform`)
 
 Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni dirette sui binari.
 
-### 4.1 Crea Nuovo Binario per una Stazione
+#### 4.1 Crea Nuovo Binario per una Stazione
 
 * **Endpoint:** `POST /api/v1/stations/:stationId/platforms`
 * **Descrizione:** Crea un nuovo binario associato a una stazione specifica.
@@ -613,7 +638,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-### 4.2 Recupera Binari di una Stazione
+#### 4.2 Recupera Binari di una Stazione
 
 * **Endpoint:** `GET /api/v1/stations/:stationId/platforms`
 * **Descrizione:** Recupera tutti i binari per una stazione specifica.
@@ -662,7 +687,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-### 4.3 Recupera Dettagli Binario Specifico
+#### 4.3 Recupera Dettagli Binario Specifico
 
 * **Endpoint:** `GET /api/v1/platforms/:platformId`
 * **Descrizione:** Recupera i dettagli di un binario specifico.
@@ -686,7 +711,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-### 4.4 Aggiorna Binario Esistente
+#### 4.4 Aggiorna Binario Esistente
 
 * **Endpoint:** `PUT /api/v1/platforms/:platformId`
 * **Descrizione:** Aggiorna i dettagli di un binario esistente.
@@ -719,7 +744,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-### 4.5 Cancella Binario Esistente
+#### 4.5 Cancella Binario Esistente
 
 * **Endpoint:** `DELETE /api/v1/platforms/:platformId`
 * **Descrizione:** Cancella un binario esistente. Le `TrainRoute` che referenziano questo binario avranno il loro `platform_id` impostato a `NULL` (a causa di `ON DELETE SET NULL`).
@@ -729,7 +754,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-### 4.6 Assegna Treno a un Binario
+#### 4.6 Assegna Treno a un Binario
 
 * **Endpoint:** `POST /api/v1/platforms/:platformId/assign-train`
 * **Descrizione:** Assegna un treno a un binario specifico. Imposta `current_train_id` e cambia lo `status` del binario a 'OCCUPIED'.
@@ -761,7 +786,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-### 4.7 Libera un Binario
+#### 4.7 Libera un Binario
 
 * **Endpoint:** `POST /api/v1/platforms/:platformId/release`
 * **Descrizione:** Libera un binario specifico, impostando `current_train_id` a `null` e `status` a `AVAILABLE`.
@@ -787,11 +812,11 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-## 5. Annunci (`/announcements`)
+### 5. Annunci (`/announcements`)
 
 Endpoint per la gestione degli annunci della stazione.
 
-### 5.1 Recupera Lista Annunci
+#### 5.1 Recupera Lista Annunci
 
 * **Endpoint:** `GET /api/v1/announcements`
 * **Descrizione:** Recupera una lista di tutti gli annunci.
@@ -822,7 +847,7 @@ Endpoint per la gestione degli annunci della stazione.
 
 ---
 
-### 5.2 Crea Nuovo Annuncio
+#### 5.2 Crea Nuovo Annuncio
 
 * **Endpoint:** `POST /api/v1/announcements`
 * **Descrizione:** Crea un nuovo annuncio.
@@ -852,7 +877,7 @@ Endpoint per la gestione degli annunci della stazione.
 
 ---
 
-### 5.3 Recupera Dettagli Annuncio Specifico
+#### 5.3 Recupera Dettagli Annuncio Specifico
 
 * **Endpoint:** `GET /api/v1/announcements/:announcementId`
 * **Descrizione:** Recupera i dettagli di un annuncio specifico.
@@ -878,7 +903,7 @@ Endpoint per la gestione degli annunci della stazione.
 
 ---
 
-### 5.4 Aggiorna Annuncio Esistente
+#### 5.4 Aggiorna Annuncio Esistente
 
 * **Endpoint:** `PUT /api/v1/announcements/:announcementId`
 * **Descrizione:** Aggiorna i dettagli di un annuncio esistente.
@@ -912,7 +937,7 @@ Endpoint per la gestione degli annunci della stazione.
 
 ---
 
-### 5.5 Cancella Annuncio Esistente
+#### 5.5 Cancella Annuncio Esistente
 
 * **Endpoint:** `DELETE /api/v1/announcements/:announcementId`
 * **Descrizione:** Cancella un annuncio esistente.
@@ -921,11 +946,11 @@ Endpoint per la gestione degli annunci della stazione.
 * **Risposte di Errore:** `400 Bad Request`, `404 Not Found`, `500 Internal Server Error`.
 
 ---
-## 6. Passaggi a Livello (`/level-crossings`)
+### 6. Passaggi a Livello (`/level-crossings`)
 
 Endpoint per la gestione dei passaggi a livello.
 
-### 6.1 Recupera Lista Passaggi a Livello
+#### 6.1 Recupera Lista Passaggi a Livello
 
 * **Endpoint:** `GET /api/v1/level-crossings`
 * **Descrizione:** Recupera una lista di tutti i passaggi a livello.
@@ -968,7 +993,7 @@ Endpoint per la gestione dei passaggi a livello.
 
 ---
 
-### 6.2 Crea Nuovo Passaggio a Livello
+#### 6.2 Crea Nuovo Passaggio a Livello
 
 * **Endpoint:** `POST /api/v1/level-crossings`
 * **Descrizione:** Crea un nuovo passaggio a livello.
@@ -1004,7 +1029,7 @@ Endpoint per la gestione dei passaggi a livello.
 
 ---
 
-### 6.3 Recupera Dettagli Passaggio a Livello Specifico
+#### 6.3 Recupera Dettagli Passaggio a Livello Specifico
 
 * **Endpoint:** `GET /api/v1/level-crossings/:lcId`
 * **Descrizione:** Recupera i dettagli di un passaggio a livello specifico.
@@ -1014,7 +1039,7 @@ Endpoint per la gestione dei passaggi a livello.
 
 ---
 
-### 6.4 Aggiorna Passaggio a Livello Esistente
+#### 6.4 Aggiorna Passaggio a Livello Esistente
 
 * **Endpoint:** `PUT /api/v1/level-crossings/:lcId`
 * **Descrizione:** Aggiorna i dettagli di un passaggio a livello.
@@ -1046,7 +1071,7 @@ Endpoint per la gestione dei passaggi a livello.
 
 ---
 
-### 6.5 Cancella Passaggio a Livello Esistente
+#### 6.5 Cancella Passaggio a Livello Esistente
 
 * **Endpoint:** `DELETE /api/v1/level-crossings/:lcId`
 * **Descrizione:** Cancella un passaggio a livello.
@@ -1057,6 +1082,83 @@ Endpoint per la gestione dei passaggi a livello.
 
 ---
 
-# EER Model
+# Database Relazionale
+
+## EER Model
 
 ![EER Model](./images/eer_model.png)
+
+## Dizionario dei Dati
+
+Il dizionario dei dati fornisce dettagli su ciascun attributo delle tabelle.
+
+**Entità: Station**
+
+| Nome Attributo | Tipo Dati Generico | Descrizione                                     | Vincoli                               |
+| :------------- | :----------------- | :---------------------------------------------- | :------------------------------------ |
+| `station_id`   | int                | Identificativo univoco della stazione.          | PK, Non Nullo                         |
+| `name`         | String             | Nome della stazione.                            | UQ, Non Nullo, Max 255 caratteri      |
+| `city`         | String             | Città in cui si trova la stazione.              | Max 100 caratteri                     |
+| `country_code` | String             | Codice del paese (es. "IT", "FR").              | Max 2 caratteri                       |
+
+**Entità: Platform**
+
+| Nome Attributo     | Tipo Dati Generico | Descrizione                                                                    | Vincoli                                                                |
+| :----------------- | :----------------- | :----------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| `platform_id`      | int                | Identificativo univoco del binario.                               | PK, Non Nullo                                                          |
+| `station_id`       | int                | Identificativo della stazione a cui appartiene il binario.                     | FK (Station.station_id), Non Nullo                                     |
+| `platform_number`  | String              | Numero o identificativo del binario all'interno della stazione (es. "1", "2A"). | UQ (`station_id`, `platform_number`), Max 10 caratteri |
+| `status`           | String              | Stato attuale del binario.                 |                  Max 50 caratteri                                                      |
+| `current_train_id` | int      | Identificativo del treno che attualmente occupa il binario.                    | FK (Train.train_id), Può essere Nullo                                  |
+
+**Entità: Train**
+
+| Nome Attributo  | Tipo Dati Generico   | Descrizione                                                         | Vincoli       |
+| :-------------- | :------------------- | :------------------------------------------------------------------ | :------------ |
+| `train_id`      | String               | Identificativo univoco del treno.                                   | PK, Non Nullo, Max 7 caratteri |
+| `type`          | String               | Tipologia di treno (es. "Alta Velocità", "Regionale").               |        Max 100 caratteri       |
+| `operator`      | String                | Operatore ferroviario (es. "Trenitalia", "SNCF").                   |   Max 100 caratteri            |
+| `last_position` | String  | Ultima posizione nota del treno (es. nome CP stazione).    |  Max 5 caratteri             |
+
+**Entità: Announcement**
+
+| Nome Attributo    | Tipo Dati Generico | Descrizione                                                              | Vincoli         |
+| :---------------- | :----------------- | :----------------------------------------------------------------------- | :-------------- |
+| `announcement_id` | int      | Identificativo univoco dell'annuncio.                                    | PK, Non Nullo   |
+| `station_id`       | int                | Identificativo della stazione a cui appartiene l'annuncio.                     | FK (Station.station_id), Può essere Nullo  
+| `message_type`    | Enum              | Tipo di messaggio.         |    ANNOUNCEMENT_MESSAGE_TYPE             |
+| `is_active`       | Boolean           | Indica se l'annuncio è attualmente attivo.                   | Default = TRUE      |
+| `valid_from`      | TimeStampTZ           | Data e ora di inizio validità dell'annuncio.                              | Default = CURRENT_TIMESTAMP       |
+| `valid_until`     | TimeStampTZ          | Data e ora di fine validità dell'annuncio.                                | Può essere Nullo |
+
+**Entità: LevelCrossing**
+
+| Nome Attributo            | Tipo Dati Generico | Descrizione                                                              | Vincoli         |
+| :------------------------ | :----------------- | :----------------------------------------------------------------------- | :-------------- |
+| `level_crossing_id`       | int     | Identificativo univoco del passaggio a livello.                          | PK, Non Nullo   |
+| `name`                    | String              | Nome o designazione del passaggio a livello.                             | Può essere Nullo|
+| `description`             | String              | Descrizione aggiuntiva del passaggio a livello.                          | Può essere Nullo|
+| `current_status`          | Enum              | Stato attuale del passaggio a livello. | LEVEL_CROSSING_STATUS, Non Nullo, Default = OPEN       |
+| `last_status_change_at` | TimeStampTZ           | Data e ora dell'ultimo cambio di stato.                                  |        |
+
+**Entità: TrainRoute**
+
+| Nome Attributo             | Tipo Dati Generico | Descrizione                                                                      | Vincoli                               |
+| :------------------------- | :----------------- | :------------------------------------------------------------------------------- | :------------------------------------ |
+| `route_stop_id`            | int      | Identificativo univoco della fermata specifica nel percorso di un treno.          | PK, Non Nullo                         |
+| `train_id`                 | int      | Identificativo del treno a cui questa fermata appartiene.                        | FK (Train.train_id), Non Nullo, UQ(train_id, sequence_number, from_station_id, to_station_id)        |
+| `from_station_id`               | int      | Identificativo della stazione da dove parte il treno.                           | FK (Station.station_id), Non Nullo    |
+| `station_id`               | int      | Identificativo della stazione dove avviene la fermata.                           | FK (Station.station_id), Non Nullo    |
+| `platform_id`              | int      | Identificativo del binario previsto per la fermata.                              | FK (Platform.platform_id), Può essere Nullo |
+| `sequence_number`          | int      | Numero progressivo della fermata nel percorso del treno (es. 1, 2, 3...).         | Non Nullo                             |
+| `scheduled_arrival_time`   | TimeStampTZ           | Orario di arrivo previsto alla fermata.                                          | Può essere Nullo                      |
+| `actual_arrival_time`      | TimeStampTZ           | Orario di arrivo effettivo alla fermata.                                         | Può essere Nullo                      |
+| `scheduled_departure_time` | TimeStampTZ          | Orario di partenza previsto dalla fermata.                                       | Può essere Nullo                      |
+| `actual_departure_time`    | TimeStampTZ          | Orario di partenza effettivo dalla fermata.                                      | Può essere Nullo                      |
+| `status`                   | Enum              | Stato della fermata (es. "Prevista", "Completata", "Cancellata", "In ritardo").   | TRAIN_ROUTE_STATUS, Non Nullo, Default = SCHEDULED                            |
+| `delay_arrival_minutes`    | int      | Minuti di ritardo all'arrivo (se applicabile).                                   | Può essere Nullo, Default = 0                      |
+| `delay_departure_minutes`  | int      | Minuti di ritardo alla partenza (se applicabile).                                | Può essere Nullo, Default = 0                      |
+| `notes`                    | Text              | Note aggiuntive relative a questa specifica fermata.                             | Può essere Nullo                      |
+
+
+## Dizionario delle Relazioni
