@@ -1,6 +1,106 @@
-#  
+#  1.Introduzione
 
-## Perché Express.js/PostgresSQL?
+
+## 1.1 Descrizione del contesto e degli obiettivi del progetto
+
+
+L'obiettivo del progetto è quello di simulare una stazione ferroviaria utilizzando i dati sulla posizione dei treni forniti dai sensori posti su dei nodi IoT.
+
+Il progetto deve permettere di poter caricare dei treni a scelta dell'utente sui binari, tra quelli predefiniti.
+Il sistema dovrà permettere all'utente di spostare i treni...
+
+
+## 1.2 Elenco dei requisiti
+
+Caricamento di un nuovo treno:
+ - L'utente deve essere in grado di poter caricare un nuovo treno, tra quelli predefiniti.
+
+Spostamento del treno:
+ - L'utente deve poter aggiornare l'ultima posizione rilevata del treno ed il treno nel modello digitale deve riflettere questo cambiamento.
+ - Una volta raggiunta l'ultima posizione rilevata, il treno deve continuare a muoversi, senza oltrepassare il punto in cui è presente il successivo rilevamento della posizione.
+
+ Passaggio a livello:
+ - Nel caso fosse presente un passaggio a livello, il treno deve continuare il suo percorso solo nel caso in cui questo sia chiuso.
+ - Impostando l'ultima posizione ad un punto di rilevamento della posizione oltre il passaggio a livello, il treno non controllerà lo stato del passaggio a livello.
+
+ Aggiornamento ultima posizione rilevata
+ - L'utente deve poter aggiornare l'ultima posizione scegliendo quale treno si desidera spostare e indicando a quale punto di rilevamento far spostare il treno.
+
+ Treno sul binario
+ - L'utente deve poter visualizzare i treni che stanno occupando uno specifico binario della stazione.
+ 
+
+
+# 2. Architettura complessiva
+
+## 2.1 Descrizione dell'architettura generale, comprese le componenti principali e le loro interazioni
+
+### Backend
+
+Il backend principalmente è composto da Node.js (usando il framework Express) per creare delle API RESTful per creare una comunicazione con il server. Inoltre è composto dal database relazionale PostgresSQL. Il backend presenta delle operazioni CRUD oltre ad operazioni personalizzate per gestire in maniera intelligente alcune situazioni (es: assegnare un binario ad un treno in maniera intelligente in base allo stato dei binari di una stazione); tutto ciò avviene interrogando PostgresSQL per ottenere dei risultati precisi ed efficaci.
+
+### Frontend
+
+Il frontend è rappresentato da FlexSim. Interagisce con il backend per ottenere tutti i dati necessari (es: dati dei treni, dati delle stazioni, binari associati alle stazioni, rotte di un treno, ...), per impostare correttamente il funzionamento di una rete ferroviaria reale.
+
+### Nodi IoT
+Lo scopo dei nodi IoT è sia quello di raccogliere informazioni dal mondo reale, sia quello di riflettere i cambiamenti che avvengono nel database.
+Si distinguono i nodi IoT che hanno lo scopo di rilevare la presenza del treno in un dato punto...
+
+## 2.2 Descrizione del ruolo dei microservizi nella comunicazione tra la simulazione e il mondo reale
+
+# 3. Progettazione e implementazione dei modelli di simulazione
+
+## 3.1 Descrizione del layout dei modelli di simulazione sviluppati in Flexsim per rappresentare il sistema di produzione/shopfloor, inclusi i dettagli dei modelli utilizzati (es. modelli 3D custom, fixed resource, operai, task, ecc.)
+
+La nostra simulazione prevede delle rotte AGV posizionate in base alla posizione dei binari presenti in una stazione. Ogni binario è rappresentato da un conveyor utilizzato solo per estetica (non funziona sulla base dei conveyor bensì sulle rotte AGV come detto prima).
+
+### 3.1.1 AGV - Modello 3D di una motrice di Treno
+
+![AGV Treno](./images/train_agv.png)
+Questo modello rappresenta la testa del treno, ed è il fulcro del nostro sistema: in base a questa testa verrà avviato il Process Flow specifico per un Task Executer (vedi [Process Flow Task Executer](#322-process-flow-task-executer)).
+
+### 3.1.2 Modello 3D del Vagone di un Treno
+
+![Vagone Treno](./images/wagon.png)
+Questo modello rappresenta il vagone di un treno. Viene attaccato un treno all'avvio della simulazione tramite il codice presente nel [Process Flow Task Executer](#322-process-flow-task-executer).
+
+### 3.1.3 Modello 3D finale di un Treno
+
+![Treno finale](./images/treno_finale.png)
+Questo modello rappresenta come dovrebbe essere un treno all'inizio della simulazione. All'AGV iniziale vengono aggiunti 3 Vagoni (in base a quello dichiarato nel codice iniziale) e alla fine viene inserita un altra motrice girata nel verso opposto.
+
+### 3.1.4 Modello 3D del Passaggio a Livello
+
+![Passaggio a Livello](./images/passaggio_a_livello.png)
+
+Questo modello rappresenta il passaggio a livello; si apre quando non sta passando nessun treno in quella zona, altrimenti viene chiuso per permettere il passaggio del treno.
+
+### 3.1.5 Rappresentazione parziale di una stazione di arrivo/destinazione
+
+![Rappresentazione parziale di una stazione di arrivo/destinazione](./images/rappresentazione_parziale_stazione.png)
+
+Questa rappresentazione prevede 2 binari; ogni binario è rappresentato da un Control Point posizionato sulla AGV Network per poter raggiungere suddetto binario più facilmente.
+
+### 3.1.6 Rappresentazione di una stazione centrale
+
+DA FARE BARI CENTRALE
+
+
+## 3.2 Descrizione delle regole di comportamento e delle logiche implementate all'interno dei modelli
+
+### 3.2.1 Process Flow Generale
+![Process Flow Generale](./images/process_flow_generale.png)
+
+Questo Process Flow Generale serve per inizializzare le Global Table estraendo dati dal server, per poi 
+
+### 3.2.2 Process Flow Task Executer
+![Process Flow Task Executer](./images/process_flow_te.png)
+
+
+# 4. Comunicazione tra la simulazione e il mondo reale
+
+## 4.1 Perché Express.js/PostgresSQL?
 
 ### Express.js
 
@@ -14,7 +114,7 @@ Offre un set completo di funzionalità SQL, supporto per tipi di dati avanzati (
 
 Quindi, arrivando alle conclusioni, la combinazione di Express.js e PostgresSQL fornisce una piattaforma flessibile, performante e affidabile per lo sviluppo del backend, capace di gestire sia la logica API che le interazioni complesse con i dati.
 
-## Architettura PUSH/PULL
+## 4.2 Architettura PUSH/PULL
 
 Per garantire una gestione efficiente dei dati, è stata adottata un'architettura di comunicazione PUSH/PULL.
 
@@ -26,16 +126,16 @@ Il modello PULL, implementato tramite API RESTful, serve per le interazioni con 
 
 Per ottenere aggiornamenti frequenti sullo stato del sistema il client FlexSim interroga all'inizio e periodicamente endpoint API specifici. 
 
-## Endpoint API
+## 4.3 Endpoint API
 
 Ogni Endpoint API inizia con **/api/v1/**
-### 1. Stazioni (`/stations`)
+### 4.3.1. Stazioni (`/stations`)
 
 Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-#### 1.1 Recupera Lista Stazioni
+#### 4.3.1.1 Recupera Lista Stazioni
 
 * **Endpoint:** `GET /api/v1/stations`
 * **Descrizione:** Recupera una lista di tutte le stazioni presenti nel sistema, con supporto per paginazione e ordinamento.
@@ -95,7 +195,7 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-#### 1.2 Crea Nuova Stazione
+#### 4.3.1.2 Crea Nuova Stazione
 
 * **Endpoint:** `POST /api/v1/stations`
 * **Descrizione:** Crea una nuova stazione nel sistema.
@@ -156,7 +256,7 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-#### 1.3 Recupera Dettagli Stazione Specifica
+#### 4.3.1.3 Recupera Dettagli Stazione Specifica
 
 * **Endpoint:** `GET /api/v1/stations/:stationId`
 * **Descrizione:** Recupera i dettagli di una stazione specifica in base al suo ID.
@@ -201,7 +301,7 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-#### 1.4 Aggiorna Stazione Esistente
+#### 4.3.1.4 Aggiorna Stazione Esistente
 
 * **Endpoint:** `PUT /api/v1/stations/:stationId`
 * **Descrizione:** Aggiorna i dettagli di una stazione esistente. Vengono aggiornati solo i campi forniti nel corpo della richiesta.
@@ -242,7 +342,7 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-#### 1.5 Cancella Stazione Esistente
+#### 4.3.1.5 Cancella Stazione Esistente
 
 * **Endpoint:** `DELETE /api/v1/stations/:stationId`
 * **Descrizione:** Cancella una stazione esistente. Eventuali entità dipendenti (es. binari, fermate di percorsi) potrebbero essere cancellate a cascata.
@@ -257,11 +357,11 @@ Endpoint per la gestione delle stazioni ferroviarie.
 
 ---
 
-### 2. Treni (`/trains`)
+### 4.3.2. Treni (`/trains`)
 
 Endpoint per la gestione delle informazioni generali dei treni.
 
-#### 2.1 Recupera Lista Treni
+#### 4.3.2.1 Recupera Lista Treni
 
 * **Endpoint:** `GET /api/v1/trains`
 * **Descrizione:** Recupera una lista di tutti i treni.
@@ -288,7 +388,7 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-#### 2.2 Crea Nuovo Treno
+#### 4.3.2.2 Crea Nuovo Treno
 
 * **Endpoint:** `POST /api/v1/trains`
 * **Descrizione:** Crea un nuovo treno.
@@ -324,7 +424,7 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-#### 2.3 Recupera Dettagli Treno Specifico
+#### 4.3.2.3 Recupera Dettagli Treno Specifico
 
 * **Endpoint:** `GET /api/v1/trains/:trainId`
 * **Descrizione:** Recupera i dettagli di un treno specifico.
@@ -347,7 +447,7 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-#### 2.4 Aggiorna Treno Esistente
+#### 4.3.2.4 Aggiorna Treno Esistente
 
 * **Endpoint:** `PUT /api/v1/trains/:trainId`
 * **Descrizione:** Aggiorna i dettagli di un treno esistente.
@@ -379,7 +479,7 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-#### 2.5 Cancella Treno Esistente
+#### 4.3.2.5 Cancella Treno Esistente
 
 * **Endpoint:** `DELETE /api/v1/trains/:trainId`
 * **Descrizione:** Cancella un treno esistente. Le fermate associate in `TrainRoute` verranno cancellate a cascata.
@@ -389,11 +489,11 @@ Endpoint per la gestione delle informazioni generali dei treni.
 
 ---
 
-### 3. Percorsi/Fermate dei Treni (`TrainRoute`)
+### 4.3.3 Percorsi/Fermate dei Treni (`TrainRoute`)
 
 Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
-#### 3.1 Aggiungi Fermata a un Treno
+#### 4.3.3.1 Aggiungi Fermata a un Treno
 
 * **Endpoint:** `POST /api/v1/trains/:trainId/route-stops`
 * **Descrizione:** Aggiunge una nuova fermata (tratta) al percorso di un treno specifico.
@@ -450,7 +550,7 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-#### 3.2 Recupera Fermate di un Treno
+#### 4.3.3.2 Recupera Fermate di un Treno
 
 * **Endpoint:** `GET /api/v1/trains/:trainId/route-stops`
 * **Descrizione:** Recupera tutte le fermate (tratte) per un treno specifico, ordinate per `sequence_number`.
@@ -506,7 +606,7 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-#### 3.3 Aggiorna Dettagli Fermata
+#### 4.3.3.3 Aggiorna Dettagli Fermata
 
 * **Endpoint:** `PUT /api/v1/route-stops/:routeStopId`
 * **Descrizione:** Aggiorna i dettagli di una specifica fermata del percorso. Usato per aggiornare orari, stato, binario, ritardi, ecc.
@@ -549,7 +649,7 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-#### 3.4 Cancella Fermata
+#### 4.3.3.4 Cancella Fermata
 
 * **Endpoint:** `DELETE /api/v1/route-stops/:routeStopId`
 * **Descrizione:** Cancella una specifica fermata del percorso.
@@ -559,7 +659,7 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-#### 3.5 Assegna Miglior Binario a una Fermata
+#### 4.3.3.5 Assegna Miglior Binario a una Fermata
 
 * **Endpoint:** `POST /api/v1/route-stops/:routeStopId/assign-best-platform`
 * **Descrizione:** Il sistema calcola e assegna il miglior binario disponibile (nella `to_station_id` della fermata) alla fermata specificata. Aggiorna il `platform_id` della fermata in `TrainRoute` e lo stato del binario in `Platform` a 'OCCUPIED'.
@@ -603,11 +703,11 @@ Endpoint per gestire le singole fermate (tratte) dei percorsi dei treni.
 
 ---
 
-### 4. Binari (`Platform`)
+### 4.3.4 Binari (`Platform`)
 
 Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni dirette sui binari.
 
-#### 4.1 Crea Nuovo Binario per una Stazione
+#### 4.3.4.1 Crea Nuovo Binario per una Stazione
 
 * **Endpoint:** `POST /api/v1/stations/:stationId/platforms`
 * **Descrizione:** Crea un nuovo binario associato a una stazione specifica.
@@ -639,7 +739,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-#### 4.2 Recupera Binari di una Stazione
+#### 4.3.4.2 Recupera Binari di una Stazione
 
 * **Endpoint:** `GET /api/v1/stations/:stationId/platforms`
 * **Descrizione:** Recupera tutti i binari per una stazione specifica.
@@ -688,7 +788,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-#### 4.3 Recupera Dettagli Binario Specifico
+#### 4.3.4.3 Recupera Dettagli Binario Specifico
 
 * **Endpoint:** `GET /api/v1/platforms/:platformId`
 * **Descrizione:** Recupera i dettagli di un binario specifico.
@@ -712,7 +812,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-#### 4.4 Aggiorna Binario Esistente
+#### 4.3.4.4 Aggiorna Binario Esistente
 
 * **Endpoint:** `PUT /api/v1/platforms/:platformId`
 * **Descrizione:** Aggiorna i dettagli di un binario esistente.
@@ -745,7 +845,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-#### 4.5 Cancella Binario Esistente
+#### 4.3.4.5 Cancella Binario Esistente
 
 * **Endpoint:** `DELETE /api/v1/platforms/:platformId`
 * **Descrizione:** Cancella un binario esistente. Le `TrainRoute` che referenziano questo binario avranno il loro `platform_id` impostato a `NULL` (a causa di `ON DELETE SET NULL`).
@@ -755,7 +855,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-#### 4.6 Assegna Treno a un Binario
+#### 4.3.4.6 Assegna Treno a un Binario
 
 * **Endpoint:** `POST /api/v1/platforms/:platformId/assign-train`
 * **Descrizione:** Assegna un treno a un binario specifico. Imposta `current_train_id` e cambia lo `status` del binario a 'OCCUPIED'.
@@ -787,7 +887,7 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-#### 4.7 Libera un Binario
+#### 4.3.4.7 Libera un Binario
 
 * **Endpoint:** `POST /api/v1/platforms/:platformId/release`
 * **Descrizione:** Libera un binario specifico, impostando `current_train_id` a `null` e `status` a `AVAILABLE`.
@@ -813,11 +913,11 @@ Endpoint per la gestione dei binari all'interno delle stazioni e per operazioni 
 
 ---
 
-### 5. Annunci (`/announcements`)
+### 4.3.5 Annunci (`/announcements`)
 
 Endpoint per la gestione degli annunci della stazione.
 
-#### 5.1 Recupera Lista Annunci
+#### 4.3.5.1 Recupera Lista Annunci
 
 * **Endpoint:** `GET /api/v1/announcements`
 * **Descrizione:** Recupera una lista di tutti gli annunci.
@@ -848,7 +948,7 @@ Endpoint per la gestione degli annunci della stazione.
 
 ---
 
-#### 5.2 Crea Nuovo Annuncio
+#### 4.3.5.2 Crea Nuovo Annuncio
 
 * **Endpoint:** `POST /api/v1/announcements`
 * **Descrizione:** Crea un nuovo annuncio.
@@ -878,7 +978,7 @@ Endpoint per la gestione degli annunci della stazione.
 
 ---
 
-#### 5.3 Recupera Dettagli Annuncio Specifico
+#### 4.3.5.3 Recupera Dettagli Annuncio Specifico
 
 * **Endpoint:** `GET /api/v1/announcements/:announcementId`
 * **Descrizione:** Recupera i dettagli di un annuncio specifico.
@@ -904,7 +1004,7 @@ Endpoint per la gestione degli annunci della stazione.
 
 ---
 
-#### 5.4 Aggiorna Annuncio Esistente
+#### 4.3.5.4 Aggiorna Annuncio Esistente
 
 * **Endpoint:** `PUT /api/v1/announcements/:announcementId`
 * **Descrizione:** Aggiorna i dettagli di un annuncio esistente.
@@ -938,7 +1038,7 @@ Endpoint per la gestione degli annunci della stazione.
 
 ---
 
-#### 5.5 Cancella Annuncio Esistente
+#### 4.3.5.5 Cancella Annuncio Esistente
 
 * **Endpoint:** `DELETE /api/v1/announcements/:announcementId`
 * **Descrizione:** Cancella un annuncio esistente.
@@ -947,11 +1047,11 @@ Endpoint per la gestione degli annunci della stazione.
 * **Risposte di Errore:** `400 Bad Request`, `404 Not Found`, `500 Internal Server Error`.
 
 ---
-### 6. Passaggi a Livello (`/level-crossings`)
+### 4.3.6 Passaggi a Livello (`/level-crossings`)
 
 Endpoint per la gestione dei passaggi a livello.
 
-#### 6.1 Recupera Lista Passaggi a Livello
+#### 4.3.6.1 Recupera Lista Passaggi a Livello
 
 * **Endpoint:** `GET /api/v1/level-crossings`
 * **Descrizione:** Recupera una lista di tutti i passaggi a livello.
@@ -994,7 +1094,7 @@ Endpoint per la gestione dei passaggi a livello.
 
 ---
 
-#### 6.2 Crea Nuovo Passaggio a Livello
+#### 4.3.6.2 Crea Nuovo Passaggio a Livello
 
 * **Endpoint:** `POST /api/v1/level-crossings`
 * **Descrizione:** Crea un nuovo passaggio a livello.
@@ -1030,7 +1130,7 @@ Endpoint per la gestione dei passaggi a livello.
 
 ---
 
-#### 6.3 Recupera Dettagli Passaggio a Livello Specifico
+#### 4.3.6.3 Recupera Dettagli Passaggio a Livello Specifico
 
 * **Endpoint:** `GET /api/v1/level-crossings/:lcId`
 * **Descrizione:** Recupera i dettagli di un passaggio a livello specifico.
@@ -1040,7 +1140,7 @@ Endpoint per la gestione dei passaggi a livello.
 
 ---
 
-#### 6.4 Aggiorna Passaggio a Livello Esistente
+#### 4.3.6.4 Aggiorna Passaggio a Livello Esistente
 
 * **Endpoint:** `PUT /api/v1/level-crossings/:lcId`
 * **Descrizione:** Aggiorna i dettagli di un passaggio a livello.
@@ -1072,7 +1172,7 @@ Endpoint per la gestione dei passaggi a livello.
 
 ---
 
-#### 6.5 Cancella Passaggio a Livello Esistente
+#### 4.3.6.5 Cancella Passaggio a Livello Esistente
 
 * **Endpoint:** `DELETE /api/v1/level-crossings/:lcId`
 * **Descrizione:** Cancella un passaggio a livello.
@@ -1080,10 +1180,7 @@ Endpoint per la gestione dei passaggi a livello.
 * **Risposta di Successo (204 No Content):** Nessun corpo.
 * **Risposte di Errore:** `400 Bad Request`, `404 Not Found`, `500 Internal Server Error`.
 
-
----
-
-# Database Relazionale
+# 5.Database Relazionale
 
 ## EER Model
 
@@ -1233,3 +1330,7 @@ Il dizionario dei dati fornisce dettagli su ciascun attributo delle tabelle.
 | Entità coinvolte            | Descrizione  | Cardinalità  |
 | :------------------------- | :----------------- | :------------------------------------------------------------------------------- |
 | Station, Announcement | Un annuncio può essere specifico per una stazione. | Cardinalità (Station -> Announcement) (0,N): Una Station può avere da 0 a molti Announcement. <br>  Cardinalità (Announcement -> Station) (0,1): Un Announcement può essere specifico per 0 o una Station (la FK station_id in Announcement è NULLABLE). La ON DELETE SET NULL sulla FK station_id permette agli annunci di diventare generali se la stazione di riferimento viene eliminata, o se sono creati come tali.
+
+# 6.Gestione degli eventi dal campo
+
+# 7.Test e validazione
