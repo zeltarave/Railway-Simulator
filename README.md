@@ -1359,4 +1359,84 @@ I pulsanti permettono di aprire e chiudere un circuito elettrico.
 ## Descrizione degli sketch su microcontrollore
 ## Descrizione del flusso di gestione degli eventi, dalla rilevazione nel campo alla loro propagazione alla simulazione attraverso i microservizi
 
-# 7.Test e validazione
+# 7. Test e validazione
+
+## TEST CPLE
+
+### TEST CPLE 001
+
+Questo test consiste nell'inserire l'ultima posizione del treno FA8305 (treno che deve fare la rotta Lecce-Bari Centrale e fermarsi al binario 1 TRONCO) al Control Point previsto (CPLE) e inizia a camminare verso la stazione di Bari Centrale. Non appena viene fatta una richiesta PUT al treno al seguente endpoint **/api/v1/trains/FA8305** con il seguente body:
+```json
+{
+    "last_position": "CPLE"
+}
+```
+Il treno verrà inizializzato e inizia a camminare verso la stazione di Bari Centrale.
+
+![Test LE 001](./images/test-le-001.png)
+![Test LE 001-2](./images/test-le-001-2.png)
+
+
+### TEST CPLE 002
+Questo test consiste nell'inserire l'ultima posizione del treno FA8305 (treno che deve fare la rotta Lecce-Bari Centrale e fermarsi al binario 1 TRONCO) ad un Control Point non previsto (CPBT). Non appena viene fatta una richiesta PUT al treno al seguente endpoint **/api/v1/trains/FA8305** con il seguente body:
+```json
+{
+    "last_position": "CPBT"
+}
+```
+È stata inserita un ultima posizione non valida, poiché non rientra nel percorso di quel treno; di conseguenza, è stato messo che il treno si trova in ultima posizione nella Stazione di Barletta, ma quest'ultima comunque rimane vuota.
+
+![Test LE 002](./images/test-cple-002.png)
+
+## TEST CPBT
+
+### TEST CPBT 001
+Questo test consiste nell'inserire l'ultima posizione del treno FR9310 (treno che deve fare la rotta Barletta-Bari Centrale e fermarsi al binario 2) al Control Point previsto (CPBT) e inizia a camminare verso la stazione di Bari Centrale. Non appena viene fatta una richiesta PUT al treno al seguente endpoint **/api/v1/trains/FR9310** con il seguente body:
+```json
+{
+    "last_position": "CPBT"
+}
+```
+Il treno verrà inizializzato e inizia a camminare verso la stazione di Bari Centrale.
+
+### TEST CPBT 002
+Questo test consiste nell'inserire l'ultima posizione del treno FR9310 (treno che deve fare la rotta Barletta-Bari Centrale e fermarsi al binario 2) ad un Control Point non previsto (CPLE) e inizia a camminare verso la stazione di Bari Centrale. Non appena viene fatta una richiesta PUT al treno al seguente endpoint **/api/v1/trains/FR9310** con il seguente body:
+```json
+{
+    "last_position": "CPLE"
+}
+```
+È stata inserita un ultima posizione non valida, poiché non rientra nel percorso di quel treno; di conseguenza, è stato messo che il treno si trova in ultima posizione nella Stazione di Barletta, ma quest'ultima comunque rimane vuota.
+
+![TEST BT 002](./images/test-cpbt-002.png)
+
+## TEST PL
+
+### TEST PL 001
+
+Questo test consiste nell'inserire l'ultima posizione del treno FA8305 (treno che deve fare la rotta Lecce-Bari Centrale e fermarsi al binario 1 TRONCO) al Control Point previsto (CPLE) e inizia a camminare verso la stazione di Bari Centrale. Non appena viene fatta una richiesta PUT al treno al seguente endpoint **/api/v1/trains/FA8305** con il seguente body:
+```json
+{
+    "last_position": "CPLE"
+}
+```
+Il treno verrà inizializzato e inizia a camminare verso la stazione di Bari Centrale. Dopo che il treno si è fermato sul Control Point precedente (CPLE2).
+```json
+{
+    "last_position": "CPLE2"
+}
+```
+
+Facciamo un altra richiesta PUT per far camminare il treno prima del passaggio a livello:
+```json
+{
+    "last_position": "CPPL"
+}
+```
+Se il passaggio a livello è chiuso, il treno può continuare a camminare, se invece è aperto il treno si deve fermare. In questo caso non è andato come volevamo.
+
+![Test LE 001](./images/test-le-001.png)
+![Test LE 001-2](./images/test-le-001-2.png)
+![Test PL 001](./images/test-pl-001.png)
+
+### TEST PL 002
