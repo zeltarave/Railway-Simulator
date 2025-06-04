@@ -96,6 +96,16 @@ Questo Process Flow Generale serve per inizializzare le Global Table estraendo d
 ### 3.2.2 Process Flow Task Executer
 ![Process Flow Task Executer](./images/process_flow_te.png)
 
+### 3.2.3 Process Flow Decision Point Conveyor Strada Passaggio a Livello
+
+![Process Flow Decision Point](./images/process_flow_dp.png)
+
+### 3.2.4 Process Flow Sbarra Passaggio a Livello
+
+![Process Flow Sbarra Passaggio a Livello](./images/process_flow_pl.png)
+
+
+
 
 # 4. Comunicazione tra la simulazione e il mondo reale
 
