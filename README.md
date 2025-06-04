@@ -4,10 +4,9 @@
 ## 1.1 Descrizione del contesto e degli obiettivi del progetto
 
 
-L'obiettivo del progetto è quello di simulare una stazione ferroviaria utilizzando i dati sulla posizione dei treni forniti dai sensori posti su dei nodi IoT.
+L'obiettivo del progetto è quello di simulare una stazione ferroviaria utilizzando i dati sulla posizione dei treni, forniti dai sensori posti su dei nodi IoT.
 
-Il progetto deve permettere di poter caricare dei treni a scelta dell'utente sui binari, tra quelli predefiniti.
-Il sistema dovrà permettere all'utente di spostare i treni...
+
 
 
 ## 1.2 Elenco dei requisiti
@@ -1332,5 +1331,32 @@ Il dizionario dei dati fornisce dettagli su ciascun attributo delle tabelle.
 | Station, Announcement | Un annuncio può essere specifico per una stazione. | Cardinalità (Station -> Announcement) (0,N): Una Station può avere da 0 a molti Announcement. <br>  Cardinalità (Announcement -> Station) (0,1): Un Announcement può essere specifico per 0 o una Station (la FK station_id in Announcement è NULLABLE). La ON DELETE SET NULL sulla FK station_id permette agli annunci di diventare generali se la stazione di riferimento viene eliminata, o se sono creati come tali.
 
 # 6.Gestione degli eventi dal campo
+
+## Descrizione dei sensori utilizzati per rilevare gli eventi nel campo e inviarli alla simulazione.
+
+I sensori utilizzati sono:
+
+**Modulo RFID-RC522**
+È un sensore in grado di leggere e scrivere carte RFID di tipo Mifare a 13,56 MHz. Per la comunicazione con Arduino sfrutta l'interfaccia SPI. Nell'ambito del nostro progetto è utilizzato per simulare dei trasponder che hanno l'obiettivo di leggere l'ID del treno dalla carta.
+
+
+**Carta MIFARE 1K**
+È un chip RFID costituito 16 settori di memoria.
+Ogni settore contiene 4 blocchi da 16 byte. Il primo dei quattro blocchi contiene le chiavi che regolano l'accesso in scrittura e lettura per quel settore. La frequenza di comunicazione è di 13,56 MHz.
+
+**Display LCD**
+Permette di visualizzare un testo sfruttando i cristalli liquidi. Esistono display di dimensioni diverse, per questo progetto è stato utilizzato un display 16 x 2. Ogni carattere è rappresentato mediante una matrice 5 x 8, che consente anche di creare caratteri personalizzati. La comunicazione con Arduino avviene accedendo direttamente ai registri del display LCD.
+
+**Servomotore**
+
+
+
+**Pulsanti**
+I pulsanti permettono di aprire e chiudere un circuito elettrico. 
+
+
+## Descrizione dei nodi IoT che interfacciano i sensori
+## Descrizione degli sketch su microcontrollore
+## Descrizione del flusso di gestione degli eventi, dalla rilevazione nel campo alla loro propagazione alla simulazione attraverso i microservizi
 
 # 7.Test e validazione
