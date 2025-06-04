@@ -1357,17 +1357,574 @@ Ogni settore contiene 4 blocchi da 16 byte. Il primo dei quattro blocchi contien
 **Display LCD**
 Permette di visualizzare un testo sfruttando i cristalli liquidi. Esistono display di dimensioni diverse, per questo progetto è stato utilizzato un display 16 x 2. Ogni carattere è rappresentato mediante una matrice 5 x 8, che consente anche di creare caratteri personalizzati. La comunicazione con Arduino avviene accedendo direttamente ai registri del display LCD.
 
-**Servomotore**
-
+**Servomotore SM-S2309S**
+Il servomotore è un attuatore in grado di ruotare in modo molto preciso. L'escursione della rotazione è compresa tra 0 e 180 gradi. Il movimento del servomotore è controllato tramite Arduino sfruttando uno dei pin PWM. Modulando la lunghezza dell'onda è possibile comunicare al servomotore l'angolo al quale deve portarsi.
 
 
 **Pulsanti**
-I pulsanti permettono di aprire e chiudere un circuito elettrico. 
+I pulsanti permettono di aprire e chiudere un circuito elettrico.
 
 
 ## Descrizione dei nodi IoT che interfacciano i sensori
+
+**Arduino Nano 33 IoT**
+Arduino Nano 33 IoT è una scheda basata sul processore Arm Cortex-M0 32-bit SAMD21, che opera ad una tensione di 3.3 Volt. Grazie al suo modulo integrato u-blox NINA-W102 Wi-Fi, si distingue dalle altre schede Arduino, permettendo di collegarsi ad una rete WiFi o Bluetooth. Questa caratteristica lo rende perfetto per l'utilizzo come nodo IoT.
+
+**Arduino UNO rev3**
+Arduino UNO rev3 è una scheda basata sul microcontrollore ATmega328P, opera ad una tensione di 5 Volt. Presenta 14 pin digitali, di cui 6 PWM, e 6 pin per gli input analogici.
+
 ## Descrizione degli sketch su microcontrollore
+
+**Sketch Arduino Nano 33 IoT**
+
+Le librerie utilizzate sono:
+WiFiNINA.h per l'utilizzo del modulo WiFiNINA, integrato sulla scheda.
+SPI.h e MRFC522.h per la comunicazione con il modulo RFID-RC522.
+ArduinoJson.h per il parsing dei dati ricevuti dal server.
+
+Lo sketch include anche un header 'secrets.h' nel quale sono contenute le credenziali per l'accesso alla rete Wifi.
+
+```cpp
+//Contenuto del file secrets.h
+#define SECRET_SSID "SSID DEL WIFI"
+#define SECRET_PASS "PASSWORD DELLA RETE WIFI"
+```
+
+
+Per l'utilizzo del modulo RFID, si parte dalla dichiarazione del modulo tra le variabili globali, indicando rispettivamente il pin SS (Slave Select) e il pin RST (Reset).
+
+L' array trainBlock contiene i blocchi in cui sono inseriti gli Id dei treni all'interno della carta RFID, questo perché la simulazione dispone di una singola carta.
+
+```cpp
+//MODULO RFID
+MFRC522 rfid(10, 2);
+const byte trainBlocks[] = { 8, 9, 10, 12, 13, 14, 16, 17, 18 };
+```
+
+
+
+```cpp
+//MODULO WIFI
+char ssid[] = SECRET_SSID;
+char pass[] = SECRET_PASS;
+int keyIndex = 0;
+int status = WL_IDLE_STATUS;
+char server[] = "51.21.194.19";
+WiFiClient client;
+
+
+//VARIABILI GLOBALI
+int selectedPosition = 0;
+int selectedTrain = 0;
+int previuosLevelCrossingState = -1;
+
+unsigned long previousTimeLevelCrossing = 0;
+unsigned long previousTimeInfo = 0;
+
+```
+L'array controlPointID rappresenta gli identificativi di ogni control point sul server.
+
+```cpp
+String controlPointID[] = { "CPLE", "CPLE2", "CPPL", "CPB1", "CPB2", "CPB3", "CPB4", "CPBT2", "CPBT" };
+```
+
+Nel setup si procede, inizializzando i pin come INPUT_PULLUP, poiché non sono state utilizzate resistenze di pull down. Ciò implica che il valore letto sarà LOW quando il pulsante verrà premuto.
+La Serial1 è la seriale hardware dell'Arduino Nano e permette di comunicare i dati all'Arduino UNO.
+Nella parte finale del setup si inizializza l'interfaccia SPI e il modulo RFID creato nelle variabili globali.
+
+```cpp
+void setup() {
+  Serial.begin(9600);
+  while (!Serial)
+    ;
+
+  Serial1.begin(9600);
+
+
+  pinMode(PULSANTE1_PIN, INPUT_PULLUP);
+  pinMode(PULSANTE2_PIN, INPUT_PULLUP);
+  pinMode(PULSANTE3_PIN, INPUT_PULLUP);
+  pinMode(PULSANTE4_PIN, INPUT_PULLUP);
+  pinMode(PULSANTE5_PIN, INPUT_PULLUP);
+  pinMode(PULSANTE6_PIN, INPUT_PULLUP);
+  pinMode(PULSANTE7_PIN, INPUT_PULLUP);
+  pinMode(PULSANTE8_PIN, INPUT_PULLUP);
+  pinMode(PULSANTE9_PIN, INPUT_PULLUP);
+
+  pinMode(PASSAGGIO_LIVELLO_PIN, INPUT_PULLUP);
+
+  pinMode(SWITCH_MODE_PIN, INPUT_PULLUP);
+
+
+  if (WiFi.status() == WL_NO_MODULE) {
+    Serial.println("Communication with WiFi module failed!");
+    while (true)
+      ;
+  }
+
+  while (status != WL_CONNECTED) {
+    Serial.print("Attempting to connect to SSID: ");
+    Serial.println(ssid);
+    status = WiFi.begin(ssid, pass);
+    delay(10000);
+  }
+  SPI.begin();
+  rfid.PCD_Init();
+
+  Serial.println("Benvenuto");
+}
+```
+
+Il primo if nel loop verifica se è presente una nuova carta. In caso affermativo legge dalla carta l'ID del treno selezionato e manda una richiesta al server, indicando oltre all'ID del treno, l'ID del Nodo IoT che ha rilevato quella posizione.
+
+Nella seconda parte del loop sono richiamate, dopo un certo intervallo di tempo, le funzioni per aggiornare lo stato del passaggio a livello sul server e quelle per ottenere le informazioni sui binari attualmente occupati, in modo che possano essere inviati ad Arduino UNO.
+
+```cpp
+void loop() {
+
+  if (getSelectedTrain() > 0 && getSelectedPosition() > 0) {
+    if (rfid.PICC_IsNewCardPresent() && rfid.PICC_ReadCardSerial()) {
+      byte buffer[18];
+      byte size = 18;
+      if (getTrainID(trainBlocks[getSelectedTrain() - 1], buffer, &size) > 0) {
+        Serial.print("Selected Position: ");
+        Serial.println(getSelectedPosition());
+        Serial.print("Selected Train: ");
+        Serial.println(getSelectedTrain());
+        for (uint8_t i = 0; i < 4; i++) {
+          Serial.write(buffer[i]);
+        }
+        Serial.println();
+        sendData(buffer);
+      }
+    }
+  }
+
+  if (millis() - previousTimeLevelCrossing > 100) {
+    sendLevelCrossingState(!digitalRead(PASSAGGIO_LIVELLO_PIN));
+  }
+
+  if (millis() - previousTimeInfo > 1000) {
+    previousTimeInfo = millis();
+    Serial1.print(previuosLevelCrossingState);
+    Serial1.print("|");
+    getPlatformInfo("1");
+    getPlatformInfo("5");
+    getPlatformInfo("7");
+    Serial1.println();
+  }
+}
+```
+Le funzioni "getSelectedTrain" e "getSelectedPosition" restituiscono rispettivamente il valore del treno selezionato e della posizione selezionata.
+Per selezionare il treno occorre tenere premuto il pulsante SWITCH_MODE_PIN precedentemente dichiarato.
+
+```cpp
+int getPressedButton() {
+  if (digitalRead(PULSANTE1_PIN) == LOW) {
+    return 9;
+  } else if (digitalRead(PULSANTE2_PIN) == LOW) {
+    return 8;
+  } else if (digitalRead(PULSANTE3_PIN) == LOW) {
+    return 7;
+  } else if (digitalRead(PULSANTE4_PIN) == LOW) {
+    return 6;
+  } else if (digitalRead(PULSANTE5_PIN) == LOW) {
+    return 5;
+  } else if (digitalRead(PULSANTE6_PIN) == LOW) {
+    return 4;
+  } else if (digitalRead(PULSANTE7_PIN) == LOW) {
+    return 3;
+  } else if (digitalRead(PULSANTE8_PIN) == LOW) {
+    return 2;
+  } else if (digitalRead(PULSANTE9_PIN) == LOW) {
+    return 1;
+  } else {
+    return 0;
+  }
+}
+
+int getSelectedTrain() {
+  if (digitalRead(SWITCH_MODE_PIN) == LOW) {
+    int pressed = getPressedButton();
+    if (pressed != 0) {
+      selectedTrain = pressed;
+    }
+  }
+  return selectedTrain;
+}
+
+int getSelectedPosition() {
+  if (digitalRead(SWITCH_MODE_PIN) == HIGH) {
+    int pressed = getPressedButton();
+    if (pressed != 0) {
+      selectedPosition = pressed;
+    }
+  }
+  return selectedPosition;
+}
+```
+La funzione "getTrainID" restituisce sia un array modificato, fornito in input, sia un codice per individuare eventuali errori durante la lettura.
+Il compito di questa funzione è di leggere l'ID del treno dalla carta MIFARE, dal blocco specificato nel parametro "block".
+
+```cpp
+byte getTrainID(byte block, byte* buffer, byte* size) {
+  MFRC522::MIFARE_Key key;
+  for (byte i = 0; i < 6; i++) key.keyByte[i] = 0xFF;
+
+
+  MFRC522::StatusCode status;
+
+  status = rfid.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, block, &key, &(rfid.uid));
+  if (status != MFRC522::STATUS_OK) {
+    return -3;
+  }
+
+  status = rfid.MIFARE_Read(block, buffer, size);
+  if (status != MFRC522::STATUS_OK) {
+    return -4;
+  }
+
+
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+
+  return 1;
+}
+```
+
+Le funzioni "sendData" e "sendLevelCrossingState" hanno lo scopo di effettuare una richiesta di tipo PUT al server, per inviare rispettivamente la posizione del treno sui binari e per iviare lo stato di apertura/chiusura del passaggio a livello.
+
+```cpp
+void sendData(byte* buffer) {
+  Serial.println("\nStarting connection to server...");
+  if (client.connect(server, 80)) {
+    Serial.print("Connected");
+    client.print("PUT /api/v1/trains/");
+    for (uint8_t i = 0; i < 7; i++) {
+      client.write(buffer[i]);
+    }
+    client.print(" HTTP/1.1\r\n");
+    client.print("Host: 51.21.194.19\r\n");
+    client.print("Content-Type: application/json\r\n");
+    client.print("Content-Length: ");
+    client.print(29 + controlPointID[getSelectedPosition() - 1].length());
+    client.print("\r\n");
+    client.print("\r\n");
+    client.print("{\r\n");
+    client.print("    \"last_position\": \"");
+    client.print(controlPointID[getSelectedPosition() - 1]);
+    client.print("\"\r\n");
+    client.print("}\r\n");
+    client.println();
+  }
+  if (!client.connected()) {
+    Serial.println();
+    Serial.println("disconnecting from server.");
+    client.stop();
+  }
+}
+
+void sendLevelCrossingState(int state) {
+  if (previuosLevelCrossingState != state) {
+    previuosLevelCrossingState = state;
+    if (client.connect(server, 80)) {
+      client.print("PUT /api/v1/level-crossings/3 HTTP/1.1\r\n");
+      client.print("Host: 51.21.194.19\r\n");
+      client.print("Content-Type: application/json\r\n");
+      if (state) {
+        client.print("Content-Length: 36\r\n");
+      } else {
+        client.print("Content-Length: 34\r\n");
+      }
+      client.print("\r\n");
+      client.print("{\r\n");
+      if (state) {
+        client.print("    \"current_status\": \"CLOSED\"\r\n");
+      } else {
+        client.print("    \"current_status\": \"OPEN\"\r\n");
+      }
+      client.print("}\r\n");
+      client.println();
+    }
+    if (!client.connected()) {
+      Serial.println();
+      Serial.println("disconnecting from server.");
+      client.stop();
+    }
+  }
+}
+```
+
+La funzione "getPlatformInfo" ha il compito di leggere dal server lo stato di occupazione di un binario e di inviare i dati letti ad Arduino UNO tramite la seriale hardware.
+
+```cpp
+
+void getPlatformInfo(String platformID) {
+  JsonDocument doc;
+  String response = "";
+  if (client.connect(server, 80)) {
+    client.print("GET /api/v1/platforms/");
+    client.print(platformID);
+    client.print(" HTTP/1.1\r\n");
+    client.print("Host: 51.21.194.19\r\n");
+    client.println();
+  }
+  while (!client.available())
+    ;
+  if (client.available()) {
+    client.readStringUntil('{');
+    response += "{";
+  }
+
+  while (client.available()) {
+    response += (char)client.read();
+  }
+  if (!client.connected()) {
+    Serial.println();
+    Serial.println("disconnecting from server.");
+    client.stop();
+  }
+  deserializeJson(doc, response);
+  String trainID = doc["platform"]["current_train_id"];
+  Serial1.print(trainID);
+  Serial1.print("|");
+}
+
+```
+
+**Sketch Arduino UNO rev3**
+
+Le librerie utilizzate per lo sketch di Arduino UNO sono:
+LiquidCrystal.h per poter controllare il display LCD.
+SoftwareSerial.h per poter utilizzare una seriale di tipo software, utile per poter aggiornare facilmente lo sketch senza rimuovere i dispositivi collegati alla seriale.
+Servo.h per poter controllare il servomotore. 
+
+
+Tra le variabili globali si inizializza la software serial indicando il pin utilizzato per ricevere dati e quello utilizzato per inviarli.
+Si inizializza poi il display LCD indicando i pin di reset, enable e i 4 pin per i dati.
+
+regionale1, regionale2, intercity1 e intercity2 sono gli array che contengono i caratteri personalizzati.
+
+```cpp
+//SOFTWARE SERIAL
+#define rxPin 12
+#define txPin 8
+SoftwareSerial SoftSerial(rxPin, txPin);
+
+//SERVOMOTORE
+#define PASSAGGIO_LIVELLO_PIN 9
+Servo passaggioLivello;
+String previousServoState = "";
+
+//DISPLAY LCD
+const int rs = 2, en = 3, d4 = 4, d5 = 5, d6 = 6, d7 = 7;
+LiquidCrystal lcd(rs, en, d4, d5, d6, d7);
+
+byte regionale1[] = {
+  B01111,
+  B00100,
+  B00100,
+  B01111,
+  B00101,
+  B00100,
+  B00100,
+  B00100
+};
+
+byte regionale2[] = {
+  B10000,
+  B01000,
+  B01000,
+  B10000,
+  B00000,
+  B00000,
+  B10000,
+  B01000
+};
+
+byte interCity1[] = {
+  B00001,
+  B01010,
+  B00010,
+  B01010,
+  B01010,
+  B01010,
+  B00001,
+  B00000
+};
+
+byte interCity2[] = {
+  B11000,
+  B00100,
+  B00000,
+  B00000,
+  B00000,
+  B00100,
+  B11000,
+  B00000
+};
+
+//VARIABILI GLOBALI
+String stationInfo[4];
+int platformNumber = 1;
+
+unsigned long previousTime = 0;
+
+```
+
+Nel setup si avvia la SoftwareSerial con il metodo "begin()".
+Poi si inizializza il servomotore indicandone il pin a cui è attaccato.
+Infine si inizializza il display LCD indicandone le dimensioni e configurando i caratteri personalizzati.
+
+```cpp
+void setup() {
+
+  SoftSerial.begin(9600);
+  Serial.begin(9600);
+
+  passaggioLivello.attach(PASSAGGIO_LIVELLO_PIN);
+
+  lcd.begin(16, 2);
+
+  lcd.createChar(0, regionale1);
+  lcd.createChar(1, regionale2);
+  lcd.createChar(2, interCity1);
+  lcd.createChar(3, interCity2);
+
+  SoftSerial.readStringUntil('\n');
+}
+
+```
+
+Nel loop vengono richiamate le funzioni per leggere le informazioni sullo stato dei binari e del passaggio a livello, ricevute entrambe da Arduino Nano.
+Le informazioni vengono poi mostrate sul display LCD che ogni due secondi mostra le informazioni per il binario successivo.
+
+```cpp
+
+void loop() {
+  
+  updateData(stationInfo);
+  setServoState();
+if(millis() - previousTime > 2000){
+  previousTime = millis();
+   writeOnLCD(platformNumber++);
+   if(platformNumber > 3){
+    platformNumber = 1;
+   }
+}
+ 
+}
+
+```
+
+La procedura "setServoState" imposta il servomotore in base allo stato aperto/chiuso ricevuto da Arduino Nano.
+La procedura "writeOnLCD" stampa il numero del binario, il logo del treno e l'ID del treno presente sul binario indicato dal parametro "platform".
+
+```cpp
+
+void setInterCityLogo() {
+  lcd.setCursor(0, 1);
+  lcd.write(byte(2));
+  lcd.write(byte(3));
+}
+
+void setRegionaleLogo() {
+  lcd.setCursor(0, 1);
+  lcd.write(byte(0));
+  lcd.write(byte(1));
+}
+
+void setEmptyLogo() {
+  lcd.setCursor(0, 1);
+  lcd.print("  ");
+}
+
+void setAltaVelocitaLogo() {
+  lcd.setCursor(0, 1);
+  lcd.print("AV");
+}
+
+void setNumeroBinario(int binario) {
+  lcd.setCursor(15, 0);
+  lcd.print(binario);
+}
+
+void setIdTreno(String idTreno) {
+  lcd.setCursor(4, 1);
+  lcd.print(idTreno);
+}
+
+void setDestinazione(String destinazione) {
+  lcd.setCursor(0, 0);
+  lcd.print(destinazione);
+}
+
+void updateData(String* array) {
+  while (!SoftSerial.available())
+    ;
+
+  String readData = SoftSerial.readStringUntil('\n');
+
+  int arrayIndex = 0;
+  int startIndex = 0;
+  for (int i = 0; i < readData.length(); i++) {
+    if (readData[i] == '|') {
+      array[arrayIndex] = readData.substring(startIndex, i);
+      arrayIndex++;
+      startIndex = i + 1;
+      if (arrayIndex >= 4) {
+        break;
+      }
+    }
+  }
+}
+
+void setServoState() {
+  if (previousServoState != stationInfo[0]) {
+    previousServoState = stationInfo[0];
+    if (stationInfo[0] == "1") {
+      passaggioLivello.write(map(30, 0, 1023, 0, 179));
+    } else {
+      passaggioLivello.write(map(120, 0, 1023, 0, 179));
+    }
+  }
+}
+
+void writeOnLCD(int platform) {
+  lcd.clear();
+  if (stationInfo[platform].startsWith("FR") || stationInfo[platform].startsWith("FA") || stationInfo[platform].startsWith("FB")) {
+    setAltaVelocitaLogo();
+  } else if (stationInfo[platform].startsWith("IC")) {
+    setInterCityLogo();
+  } else if (stationInfo[platform].startsWith("R")) {
+    setRegionaleLogo();
+  }
+
+  if (stationInfo[platform] != "null") {
+    setIdTreno(stationInfo[platform]);
+  }
+  if (platform == 3) {
+    setNumeroBinario(platform + 1);
+  } else {
+    setNumeroBinario(platform);
+  }
+}
+
+```
+
+
 ## Descrizione del flusso di gestione degli eventi, dalla rilevazione nel campo alla loro propagazione alla simulazione attraverso i microservizi
+
+Gli eventi che possono scatenarsi sono:
+
+- Il rilevamento di un treno
+Questo evento è gestito inviando all'API /v1/trains il valore corrispondente all'ID del treno che ne ha causato l'evento e all'ID del sensore che ha fatto scatenare l'evento.
+
+- Passaggio a livello chiuso
+La pressione del pulsante del passaggio a livello fa scattare questo evento, che causa la chiamata all'API /v1/level-crossings che aggiorna lo stato del passaggio a livello.
+
+- Stato Binari
+La chiamata all'API /v1/platforms consente di ottenere le informazioni riguardanti uno specifico binario, in modo da poter verificare lo stato di occupazione del binario.
 
 # 7. Test e validazione
 
@@ -1450,3 +2007,5 @@ Se il passaggio a livello è chiuso, il treno può continuare a camminare, se in
 ![Test PL 001](./images/test-pl-001.png)
 
 ### TEST PL 002
+
+
