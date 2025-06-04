@@ -48,6 +48,9 @@ Si distinguono i nodi IoT che hanno lo scopo di rilevare la presenza del treno i
 
 ## 2.2 Descrizione del ruolo dei microservizi nella comunicazione tra la simulazione e il mondo reale
 
+Ricevuto la posizione da parte di un treno, il microservizio che gestisce la rotta dei treni, segna come occupati i binari corrispondenti. In questo modo altri treni in arrivo saranno indirizzati su un altro binario.
+Il microservizio del passaggio a livello si occupa di memorizzare lo stato del passaggio a livello ricevuto dal nodi IoT corrispondente.
+
 # 3. Progettazione e implementazione dei modelli di simulazione
 
 ## 3.1 Descrizione del layout dei modelli di simulazione sviluppati in Flexsim per rappresentare il sistema di produzione/shopfloor, inclusi i dettagli dei modelli utilizzati (es. modelli 3D custom, fixed resource, operai, task, ecc.)
