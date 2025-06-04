@@ -1349,20 +1349,31 @@ I sensori utilizzati sono:
 **Modulo RFID-RC522**
 È un sensore in grado di leggere e scrivere carte RFID di tipo Mifare a 13,56 MHz. Per la comunicazione con Arduino sfrutta l'interfaccia SPI. Nell'ambito del nostro progetto è utilizzato per simulare dei trasponder che hanno l'obiettivo di leggere l'ID del treno dalla carta.
 
+![Modulo RFID-RC522](./images/RFID-MFRC522.webp)
+
 
 **Carta MIFARE 1K**
 È un chip RFID costituito 16 settori di memoria.
 Ogni settore contiene 4 blocchi da 16 byte. Il primo dei quattro blocchi contiene le chiavi che regolano l'accesso in scrittura e lettura per quel settore. La frequenza di comunicazione è di 13,56 MHz.
 
+![Carta Mifare 1K](./images/Carta_Mifare_1K.jpg)
+
 **Display LCD**
 Permette di visualizzare un testo sfruttando i cristalli liquidi. Esistono display di dimensioni diverse, per questo progetto è stato utilizzato un display 16 x 2. Ogni carattere è rappresentato mediante una matrice 5 x 8, che consente anche di creare caratteri personalizzati. La comunicazione con Arduino avviene accedendo direttamente ai registri del display LCD.
+
+![Display LCD](./images/display_lcd.png)
 
 **Servomotore SM-S2309S**
 Il servomotore è un attuatore in grado di ruotare in modo molto preciso. L'escursione della rotazione è compresa tra 0 e 180 gradi. Il movimento del servomotore è controllato tramite Arduino sfruttando uno dei pin PWM. Modulando la lunghezza dell'onda è possibile comunicare al servomotore l'angolo al quale deve portarsi.
 
+![Servomotore SM-S2309S](./images/servomotore_sm_s2309s.jpg)
+
 
 **Pulsanti**
 I pulsanti permettono di aprire e chiudere un circuito elettrico.
+
+![Pulsanti Arduino](./images/pulsanti_arduino.jpg)
+
 
 
 ## Descrizione dei nodi IoT che interfacciano i sensori
@@ -1370,8 +1381,15 @@ I pulsanti permettono di aprire e chiudere un circuito elettrico.
 **Arduino Nano 33 IoT**
 Arduino Nano 33 IoT è una scheda basata sul processore Arm Cortex-M0 32-bit SAMD21, che opera ad una tensione di 3.3 Volt. Grazie al suo modulo integrato u-blox NINA-W102 Wi-Fi, si distingue dalle altre schede Arduino, permettendo di collegarsi ad una rete WiFi o Bluetooth. Questa caratteristica lo rende perfetto per l'utilizzo come nodo IoT.
 
+![Arduino Nano 33 IoT](./images/Arduino_Nano_33_IoT.png)
+Questa è la schematica che rappresenta il nostro progetto con tutti i collegamenti presenti sul nostro Arduino Nano 33 IoT.
+
 **Arduino UNO rev3**
 Arduino UNO rev3 è una scheda basata sul microcontrollore ATmega328P, opera ad una tensione di 5 Volt. Presenta 14 pin digitali, di cui 6 PWM, e 6 pin per gli input analogici.
+
+![Arduino UNO rev3](./images/Arduino_UNO_rev3.png)
+Questa è la schematica che rappresenta il nostro progetto con tutti i collegamenti presenti sul nostro Arduino Uno Rev3.
+
 
 ## Descrizione degli sketch su microcontrollore
 
