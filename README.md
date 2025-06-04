@@ -48,6 +48,9 @@ Si distinguono i nodi IoT che hanno lo scopo di rilevare la presenza del treno i
 
 ## 2.2 Descrizione del ruolo dei microservizi nella comunicazione tra la simulazione e il mondo reale
 
+Ricevuto la posizione da parte di un treno, il microservizio che gestisce la rotta dei treni, segna come occupati i binari corrispondenti. In questo modo altri treni in arrivo saranno indirizzati su un altro binario.
+Il microservizio del passaggio a livello si occupa di memorizzare lo stato del passaggio a livello ricevuto dal nodi IoT corrispondente.
+
 # 3. Progettazione e implementazione dei modelli di simulazione
 
 ## 3.1 Descrizione del layout dei modelli di simulazione sviluppati in Flexsim per rappresentare il sistema di produzione/shopfloor, inclusi i dettagli dei modelli utilizzati (es. modelli 3D custom, fixed resource, operai, task, ecc.)
@@ -81,9 +84,6 @@ Questo modello rappresenta il passaggio a livello; si apre quando non sta passan
 
 Questa rappresentazione prevede 2 binari; ogni binario è rappresentato da un Control Point posizionato sulla AGV Network per poter raggiungere suddetto binario più facilmente.
 
-### 3.1.6 Rappresentazione di una stazione centrale
-
-DA FARE BARI CENTRALE
 
 
 ## 3.2 Descrizione delle regole di comportamento e delle logiche implementate all'interno dei modelli
@@ -91,21 +91,57 @@ DA FARE BARI CENTRALE
 ### 3.2.1 Process Flow Generale
 ![Process Flow Generale](./images/process_flow_generale.png)
 
-Questo Process Flow Generale serve per inizializzare le Global Table estraendo dati dal server, per poi 
+Il Process Flow Generale si avvia subito all'inizio della simulazione. 
+
+- ```assignPlatformsArray```: Non appena viene avviato, viene creato un array in base ai binari presenti sul modello. Questo serve per tener traccia di tutti i binari presenti.
+- Subito dopo, iniziano tutte le chiamate al server, in particolare:
+    - ```getTrainRoutes```: Serve a recuperare tutte le rotte dei treni presenti sul DB.
+    - ```getStations```: Serve a recuperare tutte le stazioni presenti sul DB.
+    - ```getPlatforms```: Serve a recuperare tutti i binari presenti sul DB.
+    - ```resetAllLastPosition```: Serve a ripristinare tutte le ultime posizioni dei treni presenti  alla situazione iniziale (```last_position = null```).
+    - ```resetAllPlatforms```: Serve a ripristinare tutti gli stati dei binari presenti per ogni stazione alla situazione iniziale (```status = AVAILABLE```).
+    - ```setPlatformIDForTrainRoute```: Una funzionalità intelligente che serve ad assegnare il binario per ogni rotta a cui il treno si deve fermare in base alla stazione di arrivo. Viene assegnato il primo binario con ```status = AVAILABLE```). 
+    - ```setPlatformLabel```: In base all'array iniziale ottenuto da ```assignPlatformsArray```, ad ogni binario vengono assegnate della label in base alla stazione in cui si trova e a che numero di binario si tratta.
+    - ```setCPForTrainRoute```: In base alla stazione di arrivo e in base al binario ottenuto con ```setPlatformIDForTrainRoute``` viene assegnato un percorso di Control Point che il treno deve eseguire.
+    - ```setupLevelCrossing```: Serve ad azzerare la label ```previousLevelCrossingState``` del passaggio a livello.
+    - ```assignTrainsA```: Inizializza un array di treni provenienti dalla direzione A.
+    - ```assignTrainsC```: Inizializza un array di treni provenienti dalla direzione C.
+    - ```checkLevelCrossing```: Controlla se lo stato del passaggio a livello è cambiato o meno.
+    - ```setTrainID```: Carica il treno quando riceve un Control Point iniziale valido della direzione del treno e manda un messaggio al Task Executer.
+
 
 ### 3.2.2 Process Flow Task Executer
 ![Process Flow Task Executer](./images/process_flow_te.png)
+
+All'avvio della simulazione gli AGV presenti nel modello vengono inizializzati. Per ciascun AGV sono creati tre vagoni e una coda, i quali sono poi attaccati come trailer all'AGV. La forma dell'AGV è poi modificata impostandola su quella di un treno.
+
+Il trigger per la seconda parte del process flow è "On Message". Il messaggio è inviato dal process flow generale solo quando il treno viene effettivamente caricato. 
+Alla ricezione del messaggio viene calcolata la direzione in cui il treno e diretto.
+Nella sezione "customTravel" si interroga il server per verificare quale sia l'ultima posizione rilevata.
+In caso la posizione sia mutata rispetto alla precedente, l'AGV passa in modalità Teleport, con la quale la velocità viene aumentata in modo da spostare immediatamente il treno nella posizione in cui si trova effettivamente nella realtà.
+
+La terza parte del process flow è quella che permette al treno di continuare il suo viaggio. Il trigger che attiva questa parte è "On AGV Pre Arrival", evento scatenato quando l'AGV sta per arrivare al control point. Ogni volta che l'AGV arriva ad un nuovo control point, la posizione corrente del treno su FlexSim (non nella realtà) viene salvata nella label "actualControlPoint" dell'AGV. Nel caso in cui il treno non abbia ancora raggiunto il prossimo control point associato al mondo reale, il treno viene fatto avanzare ancora, altrimenti si ferma. Nel caso in cui l'ultimo control point raggiunto sia quello di un passaggio a livello, questa parte di process flow attende che il passaggio a livello si sia chiuso prima di procedere con il viaggio.
+Per far sì che il treno continui a muoversi, dopo che sia sia fermato in attesa che il treno reale arrivi sul control point sul quale si è fermato, nella seconda parte del process flow è presente un "Create Token", che è invocato quando la posizione alla quale il treno reale è arrivato, coincide con quella del suo gemello digitale. Il create token punta al blocco "keepMovingTrain". In questo modo il treno è in grado di ripartire anche senza il trigger "On AGV Pre Arrival".
+
+L'ultima parte di process flow, è quella che gestisce il comportamento dell'AGV nel caso abbia terminato la rotta. Il trigger che aziona questa parte di process flow è sempre "On AGV Pre Arrival" e verifica se la posizione raggiunta coincide con l'ultima destinazione della rotta.
 
 ### 3.2.3 Process Flow Decision Point Conveyor Strada Passaggio a Livello
 
 ![Process Flow Decision Point](./images/process_flow_dp.png)
 
+- Nella ```SourceOnMessage```, dal [Process Flow Generale](#321-process-flow-generale), in ```checkLevelCrossing``` riceve un messaggio che serve per aggiornare lo stato del passaggio a livello.
+
+- Nella ```SourceOnArrival```, ogni macchina che passa sopra il Decision Point che ha questo Process Flow, in base allo stato del passaggio a livello che viene continuamente aggiornato dalla ```SourceOnMessage``` decide che cosa si deve fare:
+  - Se lo stato del passaggio a livello è ```1``` (CHIUSO) allora si passa al codice ```Stop Code``` che permette di far fermare le macchine prima di passare il passaggio a livello. Dopodiché si attende e si ritorna dinuovo al ```Decide```, dove verrà rianalizzato lo stato del passaggio a livello.
+  - Se lo  stato del passaggio a livello è ```0``` (APERTO) allora si passa al ```Resume Code``` per far riprendere il flusso delle macchine.
+
 ### 3.2.4 Process Flow Sbarra Passaggio a Livello
 
 ![Process Flow Sbarra Passaggio a Livello](./images/process_flow_pl.png)
 
-
-
+- Nella ```SourceOnMessage```, dal [Process Flow Generale](#321-process-flow-generale), in ```checkLevelCrossing``` riceve un messaggio che serve per aggiornare lo stato del passaggio a livello.
+- Se lo stato del passaggio a livello è ```1``` (CHIUSO) allora inizierà l'animazione di chiusura del passaggio a livello.
+- Se lo stato del passaggio a livello è ```0``` (APERTO) allora inizierà l'animazione di apertura del passaggio a livello.
 
 # 4. Comunicazione tra la simulazione e il mondo reale
 
@@ -1349,20 +1385,31 @@ I sensori utilizzati sono:
 **Modulo RFID-RC522**
 È un sensore in grado di leggere e scrivere carte RFID di tipo Mifare a 13,56 MHz. Per la comunicazione con Arduino sfrutta l'interfaccia SPI. Nell'ambito del nostro progetto è utilizzato per simulare dei trasponder che hanno l'obiettivo di leggere l'ID del treno dalla carta.
 
+![Modulo RFID-RC522](./images/RFID-MFRC522.webp)
+
 
 **Carta MIFARE 1K**
 È un chip RFID costituito 16 settori di memoria.
 Ogni settore contiene 4 blocchi da 16 byte. Il primo dei quattro blocchi contiene le chiavi che regolano l'accesso in scrittura e lettura per quel settore. La frequenza di comunicazione è di 13,56 MHz.
 
+![Carta Mifare 1K](./images/Carta_Mifare_1K.jpg)
+
 **Display LCD**
 Permette di visualizzare un testo sfruttando i cristalli liquidi. Esistono display di dimensioni diverse, per questo progetto è stato utilizzato un display 16 x 2. Ogni carattere è rappresentato mediante una matrice 5 x 8, che consente anche di creare caratteri personalizzati. La comunicazione con Arduino avviene accedendo direttamente ai registri del display LCD.
+
+![Display LCD](./images/display_lcd.png)
 
 **Servomotore SM-S2309S**
 Il servomotore è un attuatore in grado di ruotare in modo molto preciso. L'escursione della rotazione è compresa tra 0 e 180 gradi. Il movimento del servomotore è controllato tramite Arduino sfruttando uno dei pin PWM. Modulando la lunghezza dell'onda è possibile comunicare al servomotore l'angolo al quale deve portarsi.
 
+![Servomotore SM-S2309S](./images/servomotore_sm_s2309s.jpg)
+
 
 **Pulsanti**
 I pulsanti permettono di aprire e chiudere un circuito elettrico.
+
+![Pulsanti Arduino](./images/pulsanti_arduino.jpg)
+
 
 
 ## Descrizione dei nodi IoT che interfacciano i sensori
@@ -1370,8 +1417,15 @@ I pulsanti permettono di aprire e chiudere un circuito elettrico.
 **Arduino Nano 33 IoT**
 Arduino Nano 33 IoT è una scheda basata sul processore Arm Cortex-M0 32-bit SAMD21, che opera ad una tensione di 3.3 Volt. Grazie al suo modulo integrato u-blox NINA-W102 Wi-Fi, si distingue dalle altre schede Arduino, permettendo di collegarsi ad una rete WiFi o Bluetooth. Questa caratteristica lo rende perfetto per l'utilizzo come nodo IoT.
 
+![Arduino Nano 33 IoT](./images/Arduino_Nano_33_IoT.png)
+Questa è la schematica che rappresenta il nostro progetto con tutti i collegamenti presenti sul nostro Arduino Nano 33 IoT.
+
 **Arduino UNO rev3**
 Arduino UNO rev3 è una scheda basata sul microcontrollore ATmega328P, opera ad una tensione di 5 Volt. Presenta 14 pin digitali, di cui 6 PWM, e 6 pin per gli input analogici.
+
+![Arduino UNO rev3](./images/Arduino_UNO_rev3.png)
+Questa è la schematica che rappresenta il nostro progetto con tutti i collegamenti presenti sul nostro Arduino Uno Rev3.
+
 
 ## Descrizione degli sketch su microcontrollore
 
