@@ -2012,7 +2012,7 @@ Questo test consiste nell'inserire l'ultima posizione del treno FA8305 (treno ch
 ## TEST CPBT
 
 ### TEST CPBT 001
-Questo test consiste nell'inserire l'ultima posizione del treno FR9310 (treno che deve fare la rotta Barletta-Bari Centrale e fermarsi al binario 2) al Control Point previsto (CPBT) e inizia a camminare verso la stazione di Bari Centrale. Non appena viene fatta una richiesta PUT al treno al seguente endpoint **/api/v1/trains/FR9310** con il seguente body:
+Questo test consiste nell'inserire l'ultima posizione del treno REG4431 (treno che deve fare la rotta Barletta-Bari Centrale e fermarsi al binario 4) al Control Point previsto (CPBT) e inizia a camminare verso la stazione di Bari Centrale. Non appena viene fatta una richiesta PUT al treno al seguente endpoint **/api/v1/trains/REG4431** con il seguente body:
 ```json
 {
     "last_position": "CPBT"
@@ -2021,7 +2021,7 @@ Questo test consiste nell'inserire l'ultima posizione del treno FR9310 (treno ch
 Il treno verrà inizializzato e inizia a camminare verso la stazione di Bari Centrale.
 
 ### TEST CPBT 002
-Questo test consiste nell'inserire l'ultima posizione del treno FR9310 (treno che deve fare la rotta Barletta-Bari Centrale e fermarsi al binario 2) ad un Control Point non previsto (CPLE) e inizia a camminare verso la stazione di Bari Centrale. Non appena viene fatta una richiesta PUT al treno al seguente endpoint **/api/v1/trains/FR9310** con il seguente body:
+Questo test consiste nell'inserire l'ultima posizione del treno REG4431 (treno che deve fare la rotta Barletta-Bari Centrale e fermarsi al binario 4) ad un Control Point non previsto (CPLE). Non appena viene fatta una richiesta PUT al treno al seguente endpoint **/api/v1/trains/REG4431** con il seguente body:
 ```json
 {
     "last_position": "CPLE"
@@ -2059,7 +2059,4 @@ Se il passaggio a livello è chiuso, il treno può continuare a camminare, se in
 ![Test LE 001](./images/test-le-001.png)
 ![Test LE 001-2](./images/test-le-001-2.png)
 ![Test PL 001](./images/test-pl-001.png)
-
-### TEST PL 002
-
 
