@@ -163,11 +163,11 @@ Quindi, arrivando alle conclusioni, la combinazione di Express.js e PostgresSQL 
 
 Per garantire una gestione efficiente dei dati, è stata adottata un'architettura di comunicazione PUSH/PULL.
 
-### Modello PULL (API RESTful)
+### Modello PULL
 
-Il modello PULL, implementato tramite API RESTful, serve per le interazioni con il client (es: FlexSim) che richiede attivamente dati specifici o esegue operazioni CRUD sul backend.
+Il modello PULL serve per far interagire il client (es: FlexSim) che richiede attivamente dati specifici o esegue operazioni CRUD sul server.
 
-### Modello PUSH (FlexSim)
+### Modello PUSH 
 
 Per ottenere aggiornamenti frequenti sullo stato del sistema il client FlexSim interroga all'inizio e periodicamente endpoint API specifici. 
 
