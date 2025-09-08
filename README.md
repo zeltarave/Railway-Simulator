@@ -84,7 +84,12 @@ Questo modello rappresenta il passaggio a livello; si apre quando non sta passan
 
 Questa rappresentazione prevede 2 binari; ogni binario è rappresentato da un Control Point posizionato sulla AGV Network per poter raggiungere suddetto binario più facilmente.
 
+### 3.1.6 Crediti
 
+Modello Treno: [Claudia M.](https://3dwarehouse.sketchup.com/model/6a778b80-486b-4d00-9d85-2078e846a19f/train)
+Modello Passaggio a Livello: [LED Signal Guy](https://3dwarehouse.sketchup.com/model/dcd74c92-92d3-4692-abe2-1deb532d5844/Italy-Level-Crossing-Signal-Singular-lamp)
+Modello Stazione: [Ingegner Fois 96](https://3dwarehouse.sketchup.com/model/43195d638babe1f85126cd0795a9c1f0/RAILWAY-STATION-2)
+Modello Banchina: [Andrew P.](https://3dwarehouse.sketchup.com/model/43054450-4790-428a-bd42-5c428cd95fec/Railway-Station)
 
 ## 3.2 Descrizione delle regole di comportamento e delle logiche implementate all'interno dei modelli
 
